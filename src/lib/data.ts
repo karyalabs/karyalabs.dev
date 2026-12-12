@@ -13,6 +13,7 @@ export type Project = {
   install?: string; get?: Link; links: Link[]; facts: { label: string; value: string }[]
   language?: string; license?: string; platforms: string[]
   built_with: string[]; used_by: string[]
+  social?: { image: string; width: number; height: number; alt: string }
   demo?: { note: string; requires?: string; redirect?: string }
   releases: Release[]; latest?: Release; hasShot: boolean
 }

@@ -117,6 +117,7 @@ facts = [
 slug = "kata"
 name = "Kata"
 repo = "karyalabs/kata"
+social = { image = "/kata/app/social.png?v=620f567f", width = 1280, height = 640, alt = "Kata by Karya Labs. Composable interaction primitives for Dart." }
 kind = "library"
 status = "experimental"
 tagline = "Composable interaction primitives for Dart."

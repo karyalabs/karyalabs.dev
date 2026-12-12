@@ -36,6 +36,15 @@ export function loadProjects() {
     if (p.repo && !/^[\w.-]+\/[\w.-]+$/.test(p.repo)) errors.push(`${p.slug}: repo must be owner/name`);
     if (p.kind && !KINDS.has(p.kind)) errors.push(`${p.slug}: kind must be app or library`);
     if (p.status && !STATUSES.has(p.status)) errors.push(`${p.slug}: status must be one of ${[...STATUSES].join(", ")}`);
+    if (p.social) {
+      const { image, width, height, alt } = p.social;
+      if (!/^\/[a-z0-9_/-]+\.png(?:\?v=[a-z0-9]+)?$/i.test(image) || image.startsWith("//")) {
+        errors.push(`${p.slug}: social.image must be a local PNG path`);
+      }
+      if (![width, height].every((n) => Number.isInteger(n) && n > 0) || !alt?.trim()) {
+        errors.push(`${p.slug}: social needs positive dimensions and alt text`);
+      }
+    }
     if (p.demo && typeof p.demo.note !== "string") errors.push(`${p.slug}: demo needs a note`);
     if (p.demo?.redirect && !p.demo.redirect.startsWith("https://")) errors.push(`${p.slug}: demo.redirect must be an https URL`);
   }
