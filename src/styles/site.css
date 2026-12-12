@@ -118,7 +118,9 @@ img { max-width: 100%; }
   .grid > .proj:nth-child(n+3) { border-top: 1px solid var(--rule); margin-top: 40px; }
 }
 
-/* One stack */
+.grid > .feature { grid-column: 1 / -1; margin-top: 40px; padding-block: 40px 0; border-top: 1px solid var(--rule); border-bottom: 0; }
+
+/* GPUI stack */
 .stack-grid { display: grid; gap: 40px; grid-template-columns: 1fr; }
 @media (min-width: 900px) { .stack-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; } }
 .stack-copy .head { margin-bottom: 20px; }

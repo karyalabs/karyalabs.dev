@@ -112,3 +112,31 @@ facts = [
   { label = "Icons", value = "1,924, plus 269 aliases" },
   { label = "Source", value = "Lucide 1.63.0" },
 ]
+
+[[project]]
+slug = "kata"
+name = "Kata"
+repo = "karyalabs/kata"
+kind = "library"
+status = "experimental"
+tagline = "Composable interactions for Dart and Flutter."
+summary = "You draw the rows. Kata tracks the active row, the selection and where a range starts. Keyboard, pointer, accessibility and agent actions share the same rules."
+about = [
+  "The first primitive is a multi-select list. Its controller runs in pure Dart, so you can test selection without rendering a widget. The Flutter bindings handle focus and input while you decide how each row looks.",
+  "In the selection lab, queue a request to select Orbit, then select Atlas yourself. Apply the request and watch the inspector explain why Kata rejected it. The simulator runs locally without an API key.",
+  "Both packages are experimental. Run the lab from the repository while the APIs take shape.",
+]
+icon = "kata.svg"
+shot = "kata/site/selection"
+language = "Dart"
+license = "MIT"
+get = { label = "Quick start", href = "https://github.com/karyalabs/kata#quick-start" }
+links = [
+  { label = "GitHub", href = "https://github.com/karyalabs/kata" },
+  { label = "Design RFC", href = "https://github.com/karyalabs/kata/blob/main/docs/0001-interactions.md" },
+]
+facts = [
+  { label = "Core", value = "Pure Dart" },
+  { label = "Bindings", value = "Flutter" },
+  { label = "Availability", value = "Source only" },
+]
