@@ -22,7 +22,9 @@ const ASSETS = {
 
 const cases = [
   ["https://karyalabs.dev/kata/", 200, "Composable interactions for Dart and Flutter."],
-  ["https://demo.karyalabs.dev/kata/", 302, "https://karyalabs.dev/kata/"],
+  ["https://karyalabs.dev/kata/", 200, "https://demo.karyalabs.dev/kata/"],
+  ["https://demo.karyalabs.dev/", 200, "Open the Kata demo"],
+  ["https://demo.karyalabs.dev/kata/", 302, "https://karyalabs.dev/kata/app/"],
   ["https://karyalabs.dev/", 200, "Work, carried through to the end"],
   ["https://karyalabs.dev/gpui-icons/", 200, "The complete Lucide icon set for GPUI."],
   ["https://karyalabs.dev/gpui-icons", 307, "/gpui-icons/"],

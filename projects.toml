@@ -131,6 +131,7 @@ shot = "kata/site/selection"
 language = "Dart"
 license = "MIT"
 get = { label = "Quick start", href = "https://github.com/karyalabs/kata#quick-start" }
+demo = { note = "Select a range with the keyboard or queue an agent request. Watch the inspector explain what changed.", redirect = "https://karyalabs.dev/kata/app/" }
 links = [
   { label = "GitHub", href = "https://github.com/karyalabs/kata" },
   { label = "Design RFC", href = "https://github.com/karyalabs/kata/blob/main/docs/0001-interactions.md" },
