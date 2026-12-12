@@ -119,12 +119,12 @@ name = "Kata"
 repo = "karyalabs/kata"
 kind = "library"
 status = "experimental"
-tagline = "Composable interactions for Dart and Flutter."
+tagline = "Composable interaction primitives for Dart."
 summary = "You draw the rows. Kata tracks the active row, the selection and where a range starts. Keyboard, pointer, accessibility and agent actions share the same rules."
 about = [
   "The first primitive is a multi-select list. Its controller runs in pure Dart, so you can test selection without rendering a widget. The Flutter bindings handle focus and input while you decide how each row looks.",
   "In the selection lab, queue a request to select Orbit, then select Atlas yourself. Apply the request and watch the inspector explain why Kata rejected it. The simulator runs locally without an API key.",
-  "Both packages are experimental. Run the lab from the repository while the APIs take shape.",
+  "Flutter is the first framework integration. The browser lab uses the same Dart controller with native HTML controls. A Jaspr experiment is planned.",
 ]
 icon = "kata.svg"
 shot = "kata/site/selection"

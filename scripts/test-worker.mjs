@@ -21,7 +21,7 @@ const ASSETS = {
 }
 
 const cases = [
-  ["https://karyalabs.dev/kata/", 200, "Composable interactions for Dart and Flutter."],
+  ["https://karyalabs.dev/kata/", 200, "Composable interaction primitives for Dart."],
   ["https://karyalabs.dev/kata/", 200, "https://demo.karyalabs.dev/kata/"],
   ["https://demo.karyalabs.dev/", 200, "Open the Kata demo"],
   ["https://demo.karyalabs.dev/kata/", 302, "https://karyalabs.dev/kata/app/"],
