@@ -53,6 +53,7 @@ demo = { note = "A sample workspace with channels, threads and people. Nothing t
 
 [[project]]
 slug = "bonsai"
+social = { image = "/social/bonsai.png", width = 1200, height = 630, alt = "Bonsai. A native Git client for macOS." }
 name = "Bonsai"
 repo = "karyalabs/bonsai"
 kind = "app"
@@ -95,11 +96,12 @@ demo = { note = "Every component in one GPUI app, grouped and searchable, in lig
 
 [[project]]
 slug = "gpui-icons"
+social = { image = "/social/gpui-icons.png", width = 1200, height = 630, alt = "gpui-icons. The complete Lucide icon set for GPUI." }
 name = "gpui-icons"
 repo = "karyalabs/gpui-icons"
 kind = "library"
 tagline = "The complete Lucide icon set for GPUI."
-summary = "1,924 icons and 269 aliases, embedded in your app from the original SVGs. Native and WebAssembly builds use the same assets and fetch nothing at runtime."
+summary = "Embed Lucide SVGs in your app and look them up by name or alias. Native and WebAssembly builds use the same assets and fetch nothing at runtime."
 about = [
   "Look icons up by enum, by name or by alias. Names round-trip through config files, so a setting can store an icon by name.",
   "It is a standalone library that works with any GPUI app, and gpuicn is one of the projects that uses it. It is not affiliated with Lucide.",
@@ -110,10 +112,9 @@ language = "Rust 1.98 or newer"
 license = "MIT and ISC"
 platforms = ["Native", "WebAssembly"]
 get = { label = "Usage", href = "https://github.com/karyalabs/gpui-icons#use" }
-links = [{ label = "GitHub", href = "https://github.com/karyalabs/gpui-icons" }]
-facts = [
-  { label = "Icons", value = "1,924, plus 269 aliases" },
-  { label = "Source", value = "Lucide 1.63.0" },
+links = [
+  { label = "Browse icons", href = "https://karyalabs.dev/gpuicn/icons/" },
+  { label = "GitHub", href = "https://github.com/karyalabs/gpui-icons" },
 ]
 
 [[project]]
