@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url"
 import { loadProjects } from "./registry.mjs"
 
 export type Link = { label: string; href: string }
-export type Release = { tag: string; version: string; date: string; url: string; prerelease: boolean; summary: string }
+export type Release = { iconFacts?: { label: string; value: string }[]; tag: string; version: string; date: string; url: string; prerelease: boolean; summary: string }
 export type Project = {
   slug: string; name: string; repo: string; kind: "app" | "library"
   sitemap?: boolean
@@ -38,6 +38,7 @@ export const projects: Project[] = (loadProjects() as Omit<Project, "releases" |
   return {
     ...p,
     get,
+    facts: [...p.facts, ...(list[0]?.iconFacts ?? [])],
     releases: list,
     latest: list[0],
     hasShot: Boolean(p.shot) && ["light", "dark"].every((t) => [".webp", "-480.webp", "-720.webp", "-960.webp"].every((s) => existsSync(new URL(`${p.slug}-${t}${s}`, shotsDir)))),

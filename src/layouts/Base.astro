@@ -1,17 +1,19 @@
 ---
 import "../styles/site.css"
 import Mark from "../components/Mark.astro"
-import { projects } from "../lib/data"
+import { projects, type Project } from "../lib/data"
 
 interface Props {
   title: string
   description: string
   /** The page's address, for canonical and Open Graph. */
   url: string
+  social?: Project["social"]
   current?: "home" | "demos"
 }
-const { title, description, url, current } = Astro.props
+const { title, description, url, current, social } = Astro.props
 const HOME = "https://karyalabs.dev"
+const image = social && new URL(social.image, HOME).href
 ---
 <!doctype html>
 <html lang="en">
@@ -38,6 +40,20 @@ const HOME = "https://karyalabs.dev"
 <link rel="preload" href="/fonts/Geist-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/GeistMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <slot name="preload" />
+{social && (
+  <>
+    <meta property="og:image" content={image}>
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content={String(social.width)}>
+    <meta property="og:image:height" content={String(social.height)}>
+    <meta property="og:image:alt" content={social.alt}>
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content={title}>
+    <meta name="twitter:description" content={description}>
+    <meta name="twitter:image" content={image}>
+    <meta name="twitter:image:alt" content={social.alt}>
+  </>
+)}
 <slot name="head" />
 </head>
 <body>

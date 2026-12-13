@@ -109,7 +109,31 @@ async function fetchShots() {
   }
 }
 
+// Match the crate version displayed on the page. Aliases are additional
+// lookup names and do not count towards the number of distinct SVGs.
+async function iconFacts(tag) {
+  if (!tag) return [];
+  try {
+    const res = await fetch(`https://raw.githubusercontent.com/karyalabs/gpui-icons/${encodeURIComponent(tag)}/RELEASE-MANIFEST.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { icons, upstream, crate } = await res.json();
+    if (crate.version !== tag.replace(/^v/, "") || !icons.length || !upstream.release) throw new Error("unexpected release manifest");
+    const aliases = icons.reduce((sum, icon) => sum + icon.aliases.length, 0);
+    return [
+      { label: "Icons", value: `${icons.length.toLocaleString("en")} distinct icons and ${aliases} aliases` },
+      { label: "Lucide", value: upstream.release },
+    ];
+  } catch (error) {
+    fail(`gpui-icons manifest: ${error.message}`);
+    return [];
+  }
+}
+
 const releases = await fetchReleases();
+if (!opt("--releases") && releases["gpui-icons"]?.length) {
+  const latest = releases["gpui-icons"][0];
+  latest.iconFacts = await iconFacts(latest.tag);
+}
 mkdirSync(new URL("src/generated/", root), { recursive: true });
 writeFileSync(new URL("src/generated/releases.json", root), JSON.stringify(releases, null, 2) + "\n");
 await fetchShots();

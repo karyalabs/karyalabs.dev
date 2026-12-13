@@ -34,3 +34,12 @@ if (missing.length || offsite.length || inline.length) {
   process.exit(1);
 }
 console.log(`check-dist: ${need.length} pages, nothing loaded from another host`);
+
+for (const [route, card] of [["", "home"], ["demo/", "demos"], ["bonsai/", "bonsai"], ["gpui-icons/", "gpui-icons"]]) {
+  const html = readFileSync(join(dist, route, "index.html"), "utf8");
+  const image = `https://karyalabs.dev/social/${card}.png`;
+  for (const key of ["og:image", "twitter:image"]) {
+    if (!html.includes(`"${key}" content="${image}"`)) throw new Error(`Missing ${key} for /${route}`);
+  }
+  if (!existsSync(join(dist, "social", card + ".png"))) throw new Error(`Missing ${image}`);
+}
