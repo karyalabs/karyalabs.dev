@@ -22,6 +22,15 @@ else.
 | `karyalabs.dev/feed.xml` | the hub: Atom feed of every project's releases |
 | anything else | the hub's 404 page |
 
+## Sitemaps
+
+The existing `/sitemap.xml` is a sitemap index. The hub lists its own project
+pages in `/hub-sitemap.xml`. When a project publishes its own sitemap including
+its landing page, deploy that file at `/<slug>/sitemap.xml` first, then set
+`sitemap = true` in its registry entry. New pages then appear with that
+project’s builds without a hub deployment. The demo host advertises its own
+sitemap for the demo index.
+
 ## Add a project
 
 1. Add a `[[project]]` entry to `projects.toml`. The comment at the top lists

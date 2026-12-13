@@ -11,7 +11,7 @@
 
 const DEMO_HOST = "demo.karyalabs.dev"
 // Files the pages load from their own host, on either host.
-const SHARED = /^\/(fonts|icons|shots|_astro)\/|^\/(site\.js|favicon\.svg|favicon\.ico|apple-touch-icon\.png|robots\.txt)$/
+const SHARED = /^\/(fonts|icons|shots|_astro)\/|^\/(site\.js|favicon\.svg|favicon\.ico|apple-touch-icon\.png)$/
 
 // Cloudflare doesn't apply a _headers file to responses that go through a
 // Worker, and with run_worker_first every response does, so the headers are
@@ -51,6 +51,9 @@ async function route(request, env) {
   const url = new URL(request.url)
 
   if (url.hostname === DEMO_HOST) {
+    if (url.pathname === "/sitemap.xml" || url.pathname === "/robots.txt") {
+      return env.ASSETS.fetch(new URL(`/demo${url.pathname}`, url))
+    }
     if (SHARED.test(url.pathname)) return env.ASSETS.fetch(request)
     if (url.pathname === "/" || url.pathname === "/index.html") {
       return env.ASSETS.fetch(new URL("/demo/", url))
