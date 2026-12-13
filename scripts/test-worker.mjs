@@ -21,6 +21,13 @@ const ASSETS = {
 }
 
 const cases = [
+  ["https://karyalabs.dev/sitemap.xml", 200, "<sitemapindex"],
+  ["https://karyalabs.dev/sitemap.xml", 200, "<loc>https://karyalabs.dev/hub-sitemap.xml</loc>"],
+  ["https://karyalabs.dev/sitemap.xml", 200, "<loc>https://karyalabs.dev/matty/sitemap.xml</loc>"],
+  ["https://karyalabs.dev/sitemap.xml", 200, "<loc>https://karyalabs.dev/gpuicn/sitemap.xml</loc>"],
+  ["https://karyalabs.dev/hub-sitemap.xml", 200, "<loc>https://karyalabs.dev/gpui-icons/</loc>"],
+  ["https://demo.karyalabs.dev/robots.txt", 200, "Sitemap: https://demo.karyalabs.dev/sitemap.xml"],
+  ["https://demo.karyalabs.dev/sitemap.xml", 200, "<loc>https://demo.karyalabs.dev/</loc>"],
   ["https://karyalabs.dev/kata/", 200, "Composable interaction primitives for Dart."],
   ["https://karyalabs.dev/kata/", 200, "https://demo.karyalabs.dev/kata/"],
   ["https://demo.karyalabs.dev/", 200, "Open the Kata demo"],

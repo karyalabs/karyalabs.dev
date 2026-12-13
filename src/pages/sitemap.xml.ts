@@ -1,11 +1,14 @@
 import { projects } from "../lib/data"
 
 export function GET() {
-  const urls = ["https://karyalabs.dev/", "https://demo.karyalabs.dev/", ...projects.map((p) => `https://karyalabs.dev/${p.slug}/`)]
+  const maps = [
+    "https://karyalabs.dev/hub-sitemap.xml",
+    ...projects.filter((p) => p.sitemap).map((p) => `https://karyalabs.dev/${p.slug}/sitemap.xml`),
+  ]
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}
-</urlset>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${maps.map((url) => `  <sitemap><loc>${url}</loc></sitemap>`).join("\n")}
+</sitemapindex>
 `
   return new Response(xml, { headers: { "Content-Type": "application/xml" } })
 }

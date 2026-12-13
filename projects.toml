@@ -11,6 +11,7 @@
 #   name        display name
 #   repo        owner/name on GitHub
 #   kind        "app" or "library"
+#   sitemap     true when the project publishes /<slug>/sitemap.xml including its landing page
 #   status      optional: "experimental", "beta", "stable" or "archived"
 #   tagline     one sentence, shown everywhere the project is
 #   summary     two or three sentences for the card and the project page
@@ -32,6 +33,7 @@
 
 [[project]]
 slug = "matty"
+sitemap = true
 name = "Matty"
 repo = "karyalabs/matty"
 kind = "app"
@@ -75,6 +77,7 @@ facts = [
 
 [[project]]
 slug = "gpuicn"
+sitemap = true
 name = "gpuicn"
 repo = "karyalabs/gpuicn"
 kind = "library"
