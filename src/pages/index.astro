@@ -111,7 +111,7 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
     <div class="wrap">
       <div class="head"><h2>How the work is done<span class="stop" aria-hidden="true"></span></h2></div>
       <div class="ways">
-        <div class="way"><h3><span class="dot"></span>Native</h3><p>One process and no browser inside. Apps start fast and stay light on memory.</p><span class="proof">Matty: first window in 217 ms</span></div>
+        <div class="way"><h3><span class="dot"></span>Native</h3><p>One process and no browser inside. Apps start fast and stay light on memory.</p><span class="proof">Matty: first window in 133 ms</span></div>
         <div class="way"><h3><span class="dot"></span>Open source</h3><p>Every project is open source and developed in public, issues and plans included.</p><span class="proof">github.com/karyalabs</span></div>
         <div class="way"><h3><span class="dot"></span>No tracking</h3><p>No cookies, no analytics and no third-party requests, on this site or any project site.</p><span class="proof">Download counts only, never people</span></div>
         <div class="way"><h3><span class="dot"></span>Shipped often</h3><p>Small releases, each with written notes. Matty's betas update themselves.</p>{lastMonth > 0 && <span class="proof">{count(lastMonth, "release", "releases")} in the last 30 days</span>}</div>
