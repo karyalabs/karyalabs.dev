@@ -3,11 +3,12 @@
 // project that serves its own site there covers this one (README.md).
 import Base from "../../layouts/Base.astro"
 import Actions from "../../components/Actions.astro"
-import Field from "../../components/Field.astro"
+import Art from "../../components/Art.astro"
+import Motion from "../../components/Motion.astro"
 import Icon from "../../components/Icon.astro"
 import Play from "../../components/Play.astro"
 import Shot from "../../components/Shot.astro"
-import { projects, bySlug, fieldStyle, longDate, type Project } from "../../lib/data"
+import { projects, bySlug, fieldStyle, flight, sparks, longDate, type Project } from "../../lib/data"
 
 export function getStaticPaths() {
   return projects.map((p) => ({ params: { slug: p.slug }, props: { p } }))
@@ -36,15 +37,16 @@ const title = `${p.name}: ${p.tagline.replace(/\.$/, "")}`
 ---
 <Base title={title} description={p.summary} url={url} social={p.social} current={p.slug}>
   <section class:list={["field", "p-hero", p.slug, { lead }]} style={fieldStyle(p)}>
-    <Field slug={p.slug} />
     <div class="wrap">
       <div class="p-copy">
         <p class="who"><img src={`/icons/${p.icon}`} width="56" height="56" alt="" style={`view-transition-name:icon-${p.slug}`}><span><b>{p.name}</b><small>{p.tagline}</small></span></p>
-        <h1>{p.headline ?? p.tagline}</h1>
+        <h1 data-stage-clear>{p.headline ?? p.tagline}</h1>
         <p class="lede">{p.summary}</p>
         <Actions p={p} />
+        <Motion />
       </div>
-      {lead ? <Shot shot={p.shots[0]} class="window" sizes="(min-width: 1240px) 1176px, calc(100vw - 32px)" priority />
+      {p.play !== "icons" && <div class="solid p-solid" data-stage="solid" data-stage-tilt="-12 -26 3" data-stage-accents={p.slug === "kata" ? sparks : undefined} data-stage-flight={flight[p.slug]}><Art slug={p.slug} /></div>}
+      {lead ? <Shot shot={p.shots[0]} class="window" flight={flight[p.slug]} sizes="(min-width: 1440px) 1376px, calc(100vw - 32px)" priority />
         : <div class="p-play"><Play p={p} full /></div>}
     </div>
   </section>
@@ -126,8 +128,8 @@ const title = `${p.name}: ${p.tagline.replace(/\.$/, "")}`
   )}
 
   <a class:list={["field", "next", next.slug]} href={`https://karyalabs.dev/${next.slug}/`} style={fieldStyle(next)}>
-    <Field slug={next.slug} />
     <span class="wrap">
+      <span class="solid" data-stage="solid" data-stage-tilt="-12 24 0" data-stage-accents={["kata", "gpui-icons"].includes(next.slug) ? sparks : undefined} data-stage-flight={flight[next.slug]}><Art slug={next.slug} /></span>
       <span class="who"><img src={`/icons/${next.icon}`} width="40" height="40" alt="">Next: {next.name}</span>
       <span class="next-title">{next.headline ?? next.tagline}<Icon name="arrow" /></span>
     </span>

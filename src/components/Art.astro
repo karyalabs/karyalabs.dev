@@ -1,0 +1,10 @@
+---
+// A project's logo without its tile: what the blocks on the stage are built
+// from, and the picture people see without WebGL.
+const { slug, class: cls } = Astro.props as { slug: string; class?: string }
+---
+{slug === "matty" && <svg class:list={["art", "arches", cls]} viewBox="14 24 72 52" data-stage-own aria-hidden="true"><path d="M16 74V50a22 22 0 0 1 44 0v24z" fill="currentColor"/><path d="M40 74V50a22 22 0 0 1 44 0v24z" fill="#FF4F7B"/><path d="M40 74V50a22 22 0 0 1 10-18.44A22 22 0 0 1 60 50v24z" fill="#3D1C7A"/></svg>}
+{slug === "bonsai" && <svg class:list={["art", cls]} viewBox="12 18 76 68" aria-hidden="true"><path d="M44.5 72C44.5 65 39.5 61 37 56h11.5c1 5 7 9 7 16z" fill="#6B4A36"/><path d="M24 39h30a10 10 0 0 1 0 20H24a10 10 0 0 1 0-20z" fill="#1FA463"/><path d="M56 21h18a12 12 0 0 1 0 24H56a12 12 0 0 1 0-24z" fill="#A6DB4A"/><path d="M45.61 39H54A10 10 0 0 1 63.17 45H56A12 12 0 0 1 45.61 39z" fill="#0E7A4C"/><path d="M28 70h44a2 2 0 0 1 1.9 2.6l-2.6 8.6A3 3 0 0 1 68.4 83.5H31.6a3 3 0 0 1-2.9-2.3l-2.6-8.6A2 2 0 0 1 28 70z" fill="#E2694A"/></svg>}
+{slug === "gpuicn" && <svg class:list={["art", cls]} viewBox="-5 -5 74 74" aria-hidden="true"><path fill="#E07A45" d="M27 2h28a7 7 0 0 1 7 7v28a7 7 0 0 1-7 7H27a7 7 0 0 1-7-7V9a7 7 0 0 1 7-7Z"/><path fill="currentColor" fill-rule="evenodd" d="M9 20h28a7 7 0 0 1 7 7v28a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7V27a7 7 0 0 1 7-7Zm4 10v22h21V30Z"/></svg>}
+{slug === "gpui-icons" && <svg class:list={["art", cls]} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="3.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><path d="M7 13.5 10.5 20h-7Z"/><path d="M17 13.5v7M13.5 17h7"/></svg>}
+{slug === "kata" && <svg class:list={["art", cls]} viewBox="-4 -4 104 104" fill="currentColor" aria-hidden="true"><path d="M5 6H29V15H15V81H29V90H5ZM91 6H67V15H81V81H67V90H91Z"/><circle cx="48" cy="48" r="18"/></svg>}

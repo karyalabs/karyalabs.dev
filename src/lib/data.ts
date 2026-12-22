@@ -69,6 +69,17 @@ export const shortDate = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${
 /** Inline style for a project's colour field (.field in site.css). */
 export const fieldStyle = (p: Project) => (p.field ? `--field:${p.field.bg};--on:${p.field.ink}` : undefined)
 
+/** The colours a project's blocks turn while they fly to its window. */
+export const flight: Record<string, string> = {
+  matty: "#ff4f7b,#3d1c7a,#2238c9,#ff4f7b",
+  bonsai: "#1fa463,#a6db4a,#e2694a,#1fa463",
+  gpuicn: "#f4efe6,#111114,#c95f2b,#f4efe6",
+  "gpui-icons": "#e07a45,#3d5afe,#a6db4a,#ff4f7b",
+  kata: "#8a8a90,#111114,#cfcfcb",
+}
+/** Sprinkled through anything built in plain ink. */
+export const sparks = "#3d5afe,#ff4f7b,#1fa463,#e07a45"
+
 export const kindLabel = (p: Project) =>
   [p.kind === "app" ? "App" : "Library", p.status && p.status[0].toUpperCase() + p.status.slice(1)].filter(Boolean).join(" · ")
 

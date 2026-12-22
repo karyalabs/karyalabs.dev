@@ -11,9 +11,11 @@ const sample = pick([
   "users", "mail", "phone", "mic", "headphones", "music", "image", "video",
   "chart-line", "credit-card", "shopping-cart", "package", "truck", "plane", "bike", "compass",
 ])
+const big = sample.find(([name]) => name === "rocket")!
 const count = icons.length.toLocaleString("en")
 ---
 <div class:list={["finder", { full }]} data-finder>
+  <div class="finder-main">
   <div class="finder-bar">
     <label class="finder-input">
       <Icon name="search" />
@@ -34,5 +36,10 @@ const count = icons.length.toLocaleString("en")
     ))}
   </ul>
   <button type="button" class="btn small ghost finder-more" data-finder-more hidden>Show more</button>
+  </div>
+  <figure class="finder-view" data-finder-view data-stage-sticky>
+    <div class="solid" data-stage="solid" data-stage-tilt="-16 -28 0" data-stage-accents="#e07a45,#ff4f7b,#3d5afe,#a6db4a" data-stage-flight="#e07a45,#3d5afe,#a6db4a,#ff4f7b"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={big[3]} /></div>
+    <figcaption><b data-finder-name>rocket</b><code data-finder-rust>LucideIcon::Rocket</code></figcaption>
+  </figure>
 </div>
 <script src="../../scripts/finder.ts"></script>

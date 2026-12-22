@@ -85,6 +85,7 @@ for (const box of document.querySelectorAll<HTMLElement>("[data-finder]")) {
       results = search(icons, query)
       grid.replaceChildren()
       add()
+      if (query) enlarge(grid.querySelector("button"))
       status.textContent = results.length
         ? query ? `${results.length.toLocaleString("en")} ${results.length === 1 ? "match" : "matches"} for "${query}"` : `All ${results.length.toLocaleString("en")} icons, A to Z`
         : `Nothing matches "${query}". Try a broader word, such as "file" or "arrow".`
@@ -99,6 +100,29 @@ for (const box of document.querySelectorAll<HTMLElement>("[data-finder]")) {
   })
   q.addEventListener("input", () => update())
   q.addEventListener("focus", () => { load().catch(() => {}) }, { once: true })
+
+  // The icon under the pointer or focus, large. On the stage it is built from
+  // blocks; without the stage it is the same SVG.
+  const view = box.querySelector<HTMLElement>("[data-finder-view]")!
+  const large = view.querySelector<HTMLElement>(".solid")!
+  let timer = 0
+  let shown = "rocket"
+  const enlarge = (b: HTMLElement | null) => {
+    if (!b || b.dataset.name === shown) return
+    clearTimeout(timer)
+    timer = window.setTimeout(() => {
+      shown = b.dataset.name!
+      const svg = b.querySelector("svg")!.cloneNode(true) as SVGSVGElement
+      large.replaceChildren(svg)
+      view.querySelector("[data-finder-name]")!.textContent = shown
+      view.querySelector("[data-finder-rust]")!.textContent = `LucideIcon::${b.dataset.rust}`
+      large.dispatchEvent(new CustomEvent("stage:shape", { detail: svg }))
+    }, 90)
+  }
+  const near = (e: Event) => enlarge((e.target as Element).closest<HTMLElement>("button"))
+  grid.addEventListener("pointerover", near)
+  grid.addEventListener("focusin", near)
+  grid.addEventListener("click", near)
 
   let reset = 0
   grid.addEventListener("click", async (e) => {

@@ -1,11 +1,13 @@
 ---
 import Base from "../layouts/Base.astro"
 import Actions from "../components/Actions.astro"
-import Field from "../components/Field.astro"
-import Icon from "../components/Icon.astro"
+import Art from "../components/Art.astro"
+import Mark from "../components/Mark.astro"
+import Motion from "../components/Motion.astro"
+import Words from "../components/Words.astro"
 import Play from "../components/Play.astro"
 import Shot from "../components/Shot.astro"
-import { projects, allReleases, bySlug, fieldStyle, type Project } from "../lib/data"
+import { projects, allReleases, bySlug, fieldStyle, flight, sparks, type Project } from "../lib/data"
 
 // The stack: each project sits above what it is built with.
 const level = (p: Project, seen = new Set<string>()): number => {
@@ -30,16 +32,18 @@ const lastMonth = allReleases.filter((r) => r.date >= since).length
   current="home"
 >
   <section class="hero">
-    <div class="wrap hero-grid">
-      <div>
-        <h1>Fast native apps, and the parts to build yours<span class="stop" aria-hidden="true"></span></h1>
-        <p class="lede">A Mattermost client, a Git client, and the open-source libraries under them. Try each one on this page before you install anything.</p>
+    <div class="wrap">
+      <h1 data-stage-clear>Fast native apps, and the parts to build yours<span class="stop" aria-hidden="true"></span></h1>
+      <div class="solid hero-solid" id="hero-solid" data-stage="solid" data-stage-tilt="-12 -26 3" data-stage-accents={sparks}><Mark class="art" /></div>
+      <div class="hero-side">
+        <p class="lede" data-stage-clear>A Mattermost client, a Git client, and the open-source libraries under them. Try each one on this page before you install anything.</p>
+        <Motion />
       </div>
-      <nav class="jobs" aria-label="What do you want to do?">
-        <h2>I want to</h2>
-        <ul>
+      <nav class="jobs" aria-labelledby="jobs-title">
+        <h2 id="jobs-title">I want to</h2>
+        <ul data-show-in="hero-solid" data-stage-clear>
           {projects.filter((p) => p.job).map((p) => (
-            <li><a href={`#${p.slug}`}><img src={`/icons/${p.icon}`} width="44" height="44" alt=""><span><b>{p.job}</b><small>{p.name}</small></span><Icon name="arrow" /></a></li>
+            <li><a href={`#${p.slug}`} data-show><Art slug={p.slug} /><b>{p.job}</b><small>{p.name}</small></a></li>
           ))}
         </ul>
       </nav>
@@ -48,29 +52,34 @@ const lastMonth = allReleases.filter((r) => r.date >= since).length
 
   <div id="projects">
     {projects.map((p) => (
-      <section class:list={["field", "band", p.slug]} id={p.slug} style={fieldStyle(p)} aria-labelledby={`${p.slug}-title`}>
-        <Field slug={p.slug} />
-        <div class="wrap band-grid">
-          <div class="band-copy">
-            <a class="who" href={`https://karyalabs.dev/${p.slug}/`}><img src={`/icons/${p.icon}`} width="40" height="40" alt="" style={`view-transition-name:icon-${p.slug}`}>{p.name}</a>
-            <h2 id={`${p.slug}-title`}>{p.headline ?? p.tagline}</h2>
-            <p>{p.summary}</p>
-            <Actions p={p} more />
+      <section class:list={["field", "ch", p.slug]} id={p.slug} style={fieldStyle(p)} aria-labelledby={`${p.slug}-title`}>
+        <div class="wrap">
+          <header class="ch-head">
+            <h2 id={`${p.slug}-title`} data-stage-clear><Words text={p.headline ?? p.tagline} /></h2>
+            <div class="ch-copy">
+              <a data-stage-clear class="who" href={`https://karyalabs.dev/${p.slug}/`}><img src={`/icons/${p.icon}`} width="40" height="40" alt="" style={`view-transition-name:icon-${p.slug}`}>{p.name}</a>
+              <p data-stage-clear>{p.summary}</p>
+              <Actions p={p} more />
+            </div>
+            <div class="ch-art"><Art slug={p.slug} /></div>
+          </header>
+          {p.kind === "app" && p.shots[0] && <Shot shot={p.shots[0]} class="window" flight={flight[p.slug]} sizes="(min-width: 1440px) 1376px, calc(100vw - 32px)" />}
+          <div class="ch-play">
+            {p.play === "list" && <div class="solid" data-stage="solid" data-stage-tilt="-10 24 0" data-stage-accents={sparks} data-stage-flight={flight[p.slug]}><Art slug={p.slug} /></div>}
+            <Play p={p} />
           </div>
-          <div class="band-play"><Play p={p} /></div>
-          {p.kind === "app" && p.shots[0] && <Shot shot={p.shots[0]} class="window" sizes="(min-width: 1240px) 1176px, calc(100vw - 32px)" />}
         </div>
       </section>
     ))}
   </div>
 
-  <section class="section" id="stack">
+  <section class="ch paper" id="stack">
     <div class="wrap stack-grid">
+      <div class="solid" data-stage="solid" data-stage-shape="plates:#3d5afe|#1fa463,#e07a45,#111114,#a3a3a8" data-stage-tilt="-60 0 45"></div>
       <div class="stack-copy">
-        <h2>We ship on our own libraries<span class="stop" aria-hidden="true"></span></h2>
-        <p>{list(stack.filter((p) => p.kind === "app").map((p) => p.name))} are built from gpuicn's components and gpui-icons' icons. When an app needs something better, the library gets it first, and you can use it too.</p>
-      </div>
-      <ol class="layers" aria-label="How the projects build on each other">
+        <h2 data-stage-clear><Words text="We ship on our own libraries" /><span class="stop" aria-hidden="true"></span></h2>
+        <p data-stage-clear>{list(stack.filter((p) => p.kind === "app").map((p) => p.name))} are built from gpuicn's components and gpui-icons' icons. When an app needs something better, the library gets it first, and you can use it too.</p>
+      <ol data-stage-clear class="layers" aria-label="How the projects build on each other">
         {levels.map((row) => (
           <li>
             {row.map((p) => (
@@ -83,6 +92,7 @@ const lastMonth = allReleases.filter((r) => r.date >= since).length
         ))}
         <li><a class="layer base" href="https://www.gpui.rs/"><span><b>GPUI</b><small>The GPU-accelerated UI framework behind Zed</small></span></a></li>
       </ol>
+      </div>
     </div>
   </section>
 
@@ -109,9 +119,9 @@ const lastMonth = allReleases.filter((r) => r.date >= since).length
     </section>
   )}
 
-  <section class="work" id="how">
+  <section class="ch work" id="how">
     <div class="wrap">
-      <p class="deva" lang="hi" aria-hidden="true">कार्य</p>
+      <p class="solid deva" lang="hi" aria-hidden="true" data-stage="solid" data-stage-text data-stage-tilt="-12 -14 0" data-stage-accents={sparks}>कार्य</p>
       <div class="work-copy">
         <h2>Work, carried through to the end<span class="stop" aria-hidden="true"></span></h2>
         <p>That is what <span lang="hi">कार्य</span> (kārya) means, and it is how these projects are made.</p>

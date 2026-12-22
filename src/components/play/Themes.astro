@@ -2,12 +2,12 @@
 // One board of gpuicn components under two themes, with a divider to drag.
 import type { Shot } from "../../lib/data"
 import Icon from "../Icon.astro"
-const { shot } = Astro.props as { shot?: Shot }
+const { shot, flight } = Astro.props as { shot?: Shot; flight?: string }
 const sizes = "(min-width: 1240px) 1176px, calc(100vw - 32px)"
 const set = (theme: string) => shot!.widths.map((w) => `/shots/${shot!.base}-${theme}${w === shot!.width ? "" : `-${w}`}.webp ${w}w`).join(", ")
 ---
 {shot && (
-  <div class="themes" data-themes>
+  <div class="themes" data-themes data-stage="flat" data-stage-flight={flight}>
     <img src={`/shots/${shot.base}-light.webp`} srcset={set("light")} sizes={sizes} width={shot.width} height={shot.height} alt={shot.alt} loading="lazy" decoding="async">
     <img class="over" src={`/shots/${shot.base}-dark.webp`} srcset={set("dark")} sizes={sizes} width={shot.width} height={shot.height} alt="" loading="lazy" decoding="async">
     <span class="seam" aria-hidden="true"><span><Icon name="swap" /></span></span>

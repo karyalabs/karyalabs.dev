@@ -3,13 +3,14 @@
 // `priority` for the one that is the page's largest paint: loaded first,
 // never lazily.
 import type { Shot } from "../lib/data"
-interface Props { shot: Shot; sizes: string; priority?: boolean; class?: string }
-const { shot, sizes, priority = false, class: cls } = Astro.props
+// `flight` makes it a stop for the blocks (src/stage/): they assemble it.
+interface Props { shot: Shot; sizes: string; priority?: boolean; class?: string; flight?: string }
+const { shot, sizes, priority = false, class: cls, flight } = Astro.props
 const src = (theme: string) => `/shots/${shot.base}-${theme}.webp`
 const set = (theme: string) => shot.widths
   .map((w) => `/shots/${shot.base}-${theme}${w === shot.width ? "" : `-${w}`}.webp ${w}w`).join(", ")
 ---
-<figure class:list={["shot", cls]}>
+<figure class:list={["shot", cls]} data-stage={flight && "flat"} data-stage-flight={flight}>
   <picture>
     {shot.dark && <source media="(prefers-color-scheme: dark)" srcset={set("dark")} sizes={sizes}>}
     <img

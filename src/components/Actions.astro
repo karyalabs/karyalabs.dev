@@ -14,11 +14,11 @@ const notes = [
   p.license && `${p.license} license`,
 ].filter(Boolean)
 ---
-<div class="actions">
+<div class="actions" data-stage-clear>
   <a class="btn" href={main.href}>{download && <Icon name="down" />}{main.label}</a>
   {p.demo && <a class="btn ghost" href={`${DEMO_HOST}/${p.slug}/`}>Try the demo</a>}
   {more && main.href !== home && <a class="more" href={home}>More about {p.name}<Icon name="arrow" /></a>}
   {!more && p.links.map((l) => <a class="more" href={l.href}>{l.label}</a>)}
 </div>
 {p.install && <Install line={p.install} />}
-<p class="notes">{notes.map((n) => <span>{n}</span>)}</p>
+<p data-stage-clear class="notes">{notes.map((n) => <span>{n}</span>)}</p>

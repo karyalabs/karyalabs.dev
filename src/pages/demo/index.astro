@@ -1,10 +1,9 @@
 ---
 // demo.karyalabs.dev/ (worker.js serves this file there).
 import Base from "../../layouts/Base.astro"
-import Field from "../../components/Field.astro"
 import Icon from "../../components/Icon.astro"
 import Shot from "../../components/Shot.astro"
-import { projects, fieldStyle, DEMO_HOST } from "../../lib/data"
+import { projects, fieldStyle, flight, sparks, DEMO_HOST } from "../../lib/data"
 
 const demos = projects.filter((p) => p.demo)
 const without = projects.filter((p) => !p.demo)
@@ -18,25 +17,25 @@ const without = projects.filter((p) => !p.demo)
 >
   <section class="hero d-hero">
     <div class="wrap">
-      <h1>Try it in your browser<span class="stop" aria-hidden="true"></span></h1>
+      <h1 data-stage-clear>Try it in your browser<span class="stop" aria-hidden="true"></span></h1>
+      <div class="solid hero-solid" data-stage="solid" data-stage-tilt="-12 -26 3" data-stage-accents={sparks}><svg class="art" viewBox="3 1 20 22" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5v17L21 12Z"/></svg></div>
       <p class="lede">No account and no install. Each demo is the real thing, compiled for the web, so the first load can take a few seconds.</p>
     </div>
   </section>
   <ul class="demos">
     {demos.map((p) => (
       <li class:list={["field", p.slug]} style={fieldStyle(p)}>
-        <Field slug={p.slug} />
         <div class="wrap">
           <div class="demo-copy">
             <p class="who"><img src={`/icons/${p.icon}`} width="40" height="40" alt="">{p.name}</p>
-            <h2>{p.demo!.note}</h2>
+            <h2 data-stage-clear>{p.demo!.note}</h2>
             <div class="actions">
               <a class="btn" href={`${DEMO_HOST}/${p.slug}/`} aria-label={`Open the ${p.name} demo`}><Icon name="play" />Open the demo</a>
               <a class="more" href={`https://karyalabs.dev/${p.slug}/`}>About {p.name}</a>
             </div>
             {p.demo!.requires && <p class="notes"><span>Needs {p.demo!.requires}</span></p>}
           </div>
-          {p.shots[0] && <Shot shot={p.shots[0]} sizes="(min-width: 900px) 600px, calc(100vw - 32px)" priority={p === demos[0]} />}
+          {p.shots[0] && <Shot shot={p.shots[0]} flight={flight[p.slug]} sizes="(min-width: 900px) 600px, calc(100vw - 32px)" priority={p === demos[0]} />}
         </div>
       </li>
     ))}

@@ -1,3 +1,5 @@
+import "./motion"
+
 // On every page: copy buttons, the menu, the 404 address, the project tour
 // and search. The CSP allows no inline scripts and no HTML from strings.
 const $ = <T extends Element>(s: string, root: ParentNode = document) => root.querySelector<T>(s)

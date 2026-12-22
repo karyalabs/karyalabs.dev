@@ -6,10 +6,11 @@ import Purge from "./play/Purge.astro"
 import Themes from "./play/Themes.astro"
 import Icons from "./play/Icons.astro"
 import List from "./play/List.astro"
+import { flight } from "../lib/data"
 const { p, full = false } = Astro.props as { p: Project; full?: boolean }
 ---
 {p.play === "race" && <Race />}
 {p.play === "purge" && <Purge />}
-{p.play === "themes" && <Themes shot={p.shots[0]} />}
+{p.play === "themes" && <Themes shot={p.shots[0]} flight={flight[p.slug]} />}
 {p.play === "icons" && <Icons full={full} />}
 {p.play === "list" && <List />}
