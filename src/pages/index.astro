@@ -61,7 +61,7 @@ const lastMonth = allReleases.filter((r) => r.date >= since).length
               <p data-stage-clear>{p.summary}</p>
               <Actions p={p} more />
             </div>
-            <div class="ch-art"><Art slug={p.slug} /></div>
+            <div class="ch-art"><Art slug={p.slug} field /></div>
           </header>
           {p.kind === "app" && p.shots[0] && <Shot shot={p.shots[0]} class="window" flight={flight[p.slug]} sizes="(min-width: 1440px) 1376px, calc(100vw - 32px)" />}
           <div class="ch-play">

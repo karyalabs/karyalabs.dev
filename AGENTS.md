@@ -12,6 +12,10 @@
 - Things to try on a page (`src/components/play/`) work with the keyboard,
   respect reduced motion, and leave the page readable without JavaScript. Say
   when one is a simulation. Every number shown says how it was measured.
+- Motion is the stage (`src/stage/README.md`): one canvas, asleep unless
+  something moves, never between a reader and the text. Mark text that blocks
+  may cross with `data-stage-clear`, check the page with reduced motion, and
+  keep scrolling native.
 - No third-party requests: everything a page loads is in `public/` or built
   into `dist/`. `bun run build` checks this.
 - Before a pull request: `bun run build` and `bun run test`. A visible change

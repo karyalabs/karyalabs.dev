@@ -191,7 +191,7 @@ export function fromSilhouette(from: HTMLImageElement | Words, accents: Rgb[], h
 
 /** Piles of equal cubes, one cube per unit: a chart you can count. */
 export function bars(values: number[], colors: Rgb[], hash: Float32Array): Shape {
-  const deep = 4, wide = [...values].map(() => 8)
+  const deep = 5, wide = values.map(() => 10)
   const tallest = Math.max(...values.map((v, i) => v / (deep * wide[i])))
   const unit = Math.min(1 / (tallest + 1), 1 / (wide.reduce((a, b) => a + b, 0) + values.length * 3))
   const blocks: number[][] = []

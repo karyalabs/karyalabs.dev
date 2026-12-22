@@ -169,11 +169,13 @@ export function start() {
     }
   })
 
+  /** The picture on show, where a page has one for each theme. */
+  const shown = (el: Element) => { const all = [...el.querySelectorAll("img")]; return all.find((i) => i.offsetWidth) ?? all[0] }
   // Drawings in currentColor take the ink of the section they are shown in,
   // unless they carry a colour of their own (data-stage-own).
   const ink = (s: Station) => getComputedStyle(s.el.parentElement!).color
   const picture = async (from: Element, colour = ""): Promise<HTMLImageElement> => {
-    const img = from instanceof HTMLImageElement ? from : from.querySelector("img")
+    const img = from instanceof HTMLImageElement ? from : shown(from)
     if (img) {
       img.loading = "eager"
       await img.decode()
@@ -239,6 +241,8 @@ export function start() {
       s.morph = 0
       wake()
     })
+    // The keyboard can reach a window before its blocks do.
+    if (s.kind === FLAT) s.el.addEventListener("focusin", () => land(s))
     s.el.addEventListener("pointerdown", (e) => {
       if (s.kind === SOLID && e.pointerType !== "touch") { push = 1; wake() }
     })
@@ -278,7 +282,7 @@ export function start() {
     const scroll = window.scrollY
     end = Math.max(1, document.documentElement.scrollHeight - H)
     for (const s of stations) {
-      const r = (s.kind === FLAT ? s.el.querySelector("img, [data-stage-box]") ?? s.el : s.el).getBoundingClientRect()
+      const r = (s.kind === FLAT ? s.el.querySelector("[data-stage-box]") ?? shown(s.el) ?? s.el : s.el).getBoundingClientRect()
       s.x = r.left; s.y = r.top + scroll; s.w = r.width; s.h = r.height
       const rail = s.el.closest("[data-stage-sticky]")?.parentElement?.getBoundingClientRect()
       s.rail = rail && [rail.top + scroll, rail.bottom + scroll]
@@ -295,13 +299,25 @@ export function start() {
     })
     wake()
   }
+  let resting = false, rest = 0
+  const scrolled = () => {
+    resting = false
+    clearTimeout(rest)
+    rest = window.setTimeout(() => { resting = true; wake() }, 450)
+    wake()
+  }
   /** Where the page is on the way from station to station: 2.3 is 30% of the way from the third to the fourth. */
   const progress = (scroll: number) => {
     for (let i = 0; i < stations.length - 1; i++) {
       const a = stations[i], b = stations[i + 1]
       const to = Math.max(b.land, a.land + H * 0.25)
       const from = Math.max(Math.min(Math.max(a.leave, to - H * 1.75), to - H * 0.5), a.land)
-      if (scroll < to) return i + clamp((scroll - from) / (to - from))
+      if (scroll < to) {
+        const t = clamp((scroll - from) / (to - from))
+        // Nobody waits for a picture: once the page rests with one well on its
+        // way, it lands, and one that has landed stays.
+        return b.kind === FLAT && t > 0.42 && (resting || b.landed) ? i + 1 : i + t
+      }
     }
     return stations.length - 1
   }
@@ -358,7 +374,8 @@ export function start() {
   const frame = (now: number) => {
     if (stopped) return
     const began = performance.now()
-    const dt = Math.min((now - last) / 1000 || 0.016, 0.05)
+    // A frame can be stamped earlier than the moment that asked for it.
+    const dt = clamp((now - last) / 1000 || 0.016, 0.001, 0.05)
     last = now
     const top = window.scrollY
     const goal = progress(top)
@@ -508,7 +525,7 @@ export function start() {
   }
   const report = () => document.dispatchEvent(new CustomEvent<Stats>("stage:frame", { detail: { blocks: COUNT, calls: shadows.visible ? 2 : 1, script, frames: drawn, asleep: !running } }))
 
-  addEventListener("scroll", wake, { passive: true })
+  addEventListener("scroll", scrolled, { passive: true })
   addEventListener("resize", measure, { passive: true })
   const sizes = new ResizeObserver(measure)
   sizes.observe(document.body)
@@ -521,7 +538,8 @@ export function start() {
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); stop() })
   const stop = () => {
     stopped = true
-    removeEventListener("scroll", wake)
+    removeEventListener("scroll", scrolled)
+    clearTimeout(rest)
     removeEventListener("resize", measure)
     sizes.disconnect()
     renderer.dispose()

@@ -45,7 +45,7 @@ const title = `${p.name}: ${p.tagline.replace(/\.$/, "")}`
         <Actions p={p} />
         <Motion />
       </div>
-      {p.play !== "icons" && <div class="solid p-solid" data-stage="solid" data-stage-tilt="-12 -26 3" data-stage-accents={p.slug === "kata" ? sparks : undefined} data-stage-flight={flight[p.slug]}><Art slug={p.slug} /></div>}
+      {p.play !== "icons" && <div class="solid p-solid" data-stage="solid" data-stage-tilt="-12 -26 3" data-stage-accents={p.slug === "kata" ? sparks : undefined} data-stage-flight={flight[p.slug]}><Art slug={p.slug} field /></div>}
       {lead ? <Shot shot={p.shots[0]} class="window" flight={flight[p.slug]} sizes="(min-width: 1440px) 1376px, calc(100vw - 32px)" priority />
         : <div class="p-play"><Play p={p} full /></div>}
     </div>
@@ -129,7 +129,7 @@ const title = `${p.name}: ${p.tagline.replace(/\.$/, "")}`
 
   <a class:list={["field", "next", next.slug]} href={`https://karyalabs.dev/${next.slug}/`} style={fieldStyle(next)}>
     <span class="wrap">
-      <span class="solid" data-stage="solid" data-stage-tilt="-12 24 0" data-stage-accents={["kata", "gpui-icons"].includes(next.slug) ? sparks : undefined} data-stage-flight={flight[next.slug]}><Art slug={next.slug} /></span>
+      <span class="solid" data-stage="solid" data-stage-tilt="-12 24 0" data-stage-accents={["kata", "gpui-icons"].includes(next.slug) ? sparks : undefined} data-stage-flight={flight[next.slug]}><Art slug={next.slug} field /></span>
       <span class="who"><img src={`/icons/${next.icon}`} width="40" height="40" alt="">Next: {next.name}</span>
       <span class="next-title">{next.headline ?? next.tagline}<Icon name="arrow" /></span>
     </span>

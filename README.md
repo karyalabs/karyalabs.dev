@@ -80,9 +80,13 @@ bunx astro build && node scripts/check-dist.mjs
 
 ## How the pages are put together
 
-- The home page gives each project a band: its headline, main action, and the
-  thing to try. A project page repeats that at full size, then answers the
+- The home page gives each project a chapter in its icon's colours: its
+  headline, main action, screenshot and the thing to try. A project page repeats that at full size, then answers the
   usual questions and ends on the next project.
+- The 3D blocks that build each picture are the stage, in
+  [`src/stage/`](src/stage/README.md). `src/scripts/motion.ts` loads it from
+  `/stage/1/stage.js` once a page is idle; the Matty and gpuicn sites load the
+  same file. Every page is complete without it.
 - `/search.json` (built from the registry and releases) and `/icons.json`
   (every icon in the gpui-icons release) feed the site search and the icon
   finder. Both load on first use. `karyalabs.dev/gpui-icons/?q=arrow` opens
