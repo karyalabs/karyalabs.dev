@@ -5,8 +5,12 @@
 // A page marks its stations in the HTML, in reading order:
 //
 //   data-stage="solid"  a 3D object made from the picture, SVG or text inside.
-//   data-stage="flat"   a picture the blocks assemble. They land exactly on it,
-//                       then the real picture takes over.
+//   data-stage="flat"   a picture the blocks assemble. They land exactly on it
+//                       and the real picture fades in over them.
+//
+// What is on screen depends on the scroll position and nothing else: there is
+// one set of blocks, so a thing is whole while they are there and gone while
+// they are away, and scrolling back plays the same flight in reverse.
 //
 // Everything is progressive: without this script, WebGL 2 or motion, the page
 // shows the same pictures. README.md in this folder has the attributes.
@@ -27,14 +31,15 @@ type Station = {
   /** What a solid is changing from, and how far along it is. */
   before?: Shape; morph: number
   rest: Quaternion
+  /** Scroll positions where the blocks have arrived here, and start to leave. */
+  land: number; leave: number
+  /** How much of a flat's real picture shows, and whether the keyboard is in it. */
+  shown: number; held: boolean
   /** Top and bottom of what a sticky station travels along. */
   rail?: number[]
   /** Width over height of what a solid shows. */
   aspect: number
   flight: [number, number, number][]
-  grow: number
-  land: number; leave: number
-  landed: boolean
   loading?: Promise<void>
 }
 
@@ -45,7 +50,7 @@ const out = (x: number) => 1 - (1 - x) ** 3
 
 const vertex = /* glsl */ `
 attribute vec3 iPos; attribute vec3 iSize; attribute vec4 iQuat; attribute vec4 iColor;
-varying vec3 vNormal; varying vec4 vColor; varying vec3 vAt;
+varying vec3 vNormal; varying vec4 vColor; varying vec3 vAt; varying float vUp;
 #ifdef SHADOW
 uniform vec3 light; uniform float floorZ;
 #endif
@@ -58,7 +63,8 @@ void main() {
   vColor = iColor;
 #ifdef SHADOW
   float up = max(p.z - floorZ, 0.0);
-  p.xy -= light.xy / light.z * up;
+  vUp = up;
+  p.xy -= light.xy / light.z * up * 0.6;
   p.z = floorZ;
 #endif
   vAt = p;
@@ -80,10 +86,10 @@ void main() {
 }`
 
 const shade = /* glsl */ `
-varying vec4 vColor;
+varying vec4 vColor; varying float vUp;
 uniform float strength;
 void main() {
-  float a = strength * clamp(vColor.a * 1.4 - 0.2, 0.0, 1.0);
+  float a = strength * clamp(vColor.a * 1.4 - 0.2, 0.0, 1.0) * (1.0 - 0.75 * smoothstep(90.0, 300.0, vUp));
   if (a < 0.005) discard;
   gl_FragColor = vec4(0.0, 0.0, 0.02 * a, a);
 }`
@@ -96,6 +102,19 @@ for (let i = 0; i < hash.length; i++) hash[i] = ((seed = (seed * 16807) % 214748
 const rgb = (hex: string): [number, number, number] => {
   const n = parseInt(hex.trim().slice(1), 16)
   return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
+}
+
+const CARRY = "karya-blocks"
+/** The blocks as the last page left them, if that was a moment ago. */
+const arriving = () => {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(CARRY) ?? "null")
+    sessionStorage.removeItem(CARRY)
+    if (!kept || Date.now() - kept.at > 8000 || kept.page === location.pathname || scrollY > innerHeight) return
+    const all = new Int16Array(Uint8Array.from(atob(kept.blocks), (c) => c.charCodeAt(0)).buffer)
+    if (all.length !== COUNT * 14) return
+    return Float32Array.from(all, (v, i) => { const k = i % 14; return k < 3 ? v : k < 6 ? v / 16 : k < 10 ? v / 32000 : v / 255 })
+  } catch { return }
 }
 
 export type Stats = { blocks: number; calls: number; script: number; frames: number; asleep: boolean }
@@ -163,7 +182,7 @@ export function start() {
     const tilt = (el.dataset.stageTilt ?? "0 0 0").split(" ").map((d) => (Number(d) * Math.PI) / 180)
     return {
       el, kind: el.dataset.stage === "flat" ? FLAT : SOLID,
-      x: 0, y: 0, w: 0, h: 0, morph: 1, grow: 0, aspect: 1, land: 0, leave: 0, landed: false,
+      x: 0, y: 0, w: 0, h: 0, morph: 1, aspect: 1, land: 0, leave: 0, shown: -1, held: false,
       rest: new Quaternion().setFromEuler(new Euler(tilt[0], tilt[1], tilt[2])),
       flight: (el.dataset.stageFlight ?? "").split(",").filter(Boolean).map(rgb),
     }
@@ -215,15 +234,13 @@ export function start() {
   }
   const load = (s: Station) => (s.loading ??= build(s, s.el).then((shape) => {
     s.shape = shape
+    s.el.classList.add("built")
     wake()
-  }, () => { land(s) }))
-
-  /** The real picture is in place; it never hides again. */
-  const land = (s: Station) => {
-    if (s.landed) return
-    s.landed = true
-    s.el.classList.add("landed")
-    fading = performance.now() + 260
+  }, () => {}))
+  /** Fades the real picture (--shown in the page's CSS). Without blocks to build it, or with the keyboard in it, it shows. */
+  const show = (s: Station, i: number) => {
+    const to = s.shape && !s.held ? 1 - range(Math.abs(place - i), 0.004, 0.07) : 1
+    if (to !== s.shown) s.el.style.setProperty("--shown", String(+(s.shown = to).toFixed(3)))
   }
 
   // A page asks a solid to become something else, such as the icon under the
@@ -242,7 +259,7 @@ export function start() {
       wake()
     })
     // The keyboard can reach a window before its blocks do.
-    if (s.kind === FLAT) s.el.addEventListener("focusin", () => land(s))
+    if (s.kind === FLAT) for (const on of ["focusin", "focusout"]) s.el.addEventListener(on, () => { s.held = on === "focusin"; wake() })
     s.el.addEventListener("pointerdown", (e) => {
       if (s.kind === SOLID && e.pointerType !== "touch") { push = 1; wake() }
     })
@@ -261,8 +278,11 @@ export function start() {
   // Layout --------------------------------------------------------------------
 
   let W = 0, H = 0, ratio = 0, cap = 2, end = 0
-  /** Words the blocks fly around instead of behind. */
-  let words: { y: number; tall: number; left: number; right: number }[] = []
+  // The channel the blocks fly through, every BIN pixels down the page: the
+  // widest space beside the words and cards there. It narrows and bends but
+  // never closes, so the stream is never cut.
+  const BIN = 16
+  let laneL: Float32Array = new Float32Array(1), laneR: Float32Array = new Float32Array(1)
   const text = document.createRange()
   const measure = () => {
     const w = document.documentElement.clientWidth, h = window.innerHeight
@@ -287,37 +307,69 @@ export function start() {
       const rail = s.el.closest("[data-stage-sticky]")?.parentElement?.getBoundingClientRect()
       s.rail = rail && [rail.top + scroll, rail.bottom + scroll]
     }
-    words = [...document.querySelectorAll("[data-stage-clear]")].map((el) => {
-      // The text's own extent, which can be narrower than its box.
-      text.selectNodeContents(el)
-      const r = text.getBoundingClientRect()
-      return { y: r.top + scroll + r.height / 2, tall: r.height / 2, left: r.left - 24, right: r.right + 24 }
-    }).filter((r) => r.tall)
+    channel(scroll)
+    const n = stations.length
     stations.forEach((s, i) => {
-      s.land = i ? Math.min((s.rail?.[0] ?? s.y) + Math.min(s.h, H) * 0.5 - H * 0.6, end - 2) : -1
-      s.leave = (s.rail?.[1] ?? s.y + s.h) - H * (i ? 0.5 : 0.8)
+      const middle = (s.rail?.[0] ?? s.y) + Math.min(s.h, H) * 0.5
+      s.land = i ? Math.max(Math.min(middle - H * (s.kind === FLAT ? 0.7 : 0.6), end - 2), stations[i - 1].land + H * 0.25) : -1
+      s.leave = (s.rail?.[1] ?? s.y + s.h) - H * (i ? 0.6 : 0.8)
+    })
+    // Stops near the foot of the page still get their turn before it ends.
+    for (let i = n - 1, last = end - 2; i > 0; i--) last = (stations[i].land = Math.min(stations[i].land, last)) - H * 0.12
+    // A flight takes between half a screen of scrolling and two and a half.
+    stations.forEach((s, i) => {
+      const to = stations[i + 1]?.land ?? Infinity
+      s.leave = Math.max(Math.min(Math.max(s.leave, to - H * 2.5), to - H * 0.5), s.land + (to - s.land) * (i ? 0.2 : 0))
     })
     wake()
   }
-  let resting = false, rest = 0
-  const scrolled = () => {
-    resting = false
-    clearTimeout(rest)
-    rest = window.setTimeout(() => { resting = true; wake() }, 450)
-    wake()
+  const channel = (scroll: number) => {
+    const bins = Math.ceil((end + H) / BIN) + 1
+    const taken: [number, number][][] = Array.from({ length: bins }, () => [])
+    for (const el of document.querySelectorAll("[data-stage-clear]")) {
+      // The text's own extent, which can be narrower than its box.
+      text.selectNodeContents(el)
+      const r = text.getBoundingClientRect()
+      if (!r.height) continue
+      // Taller than it is, so that easing the bends doesn't cut its corners.
+      for (let i = Math.max(0, Math.floor((r.top + scroll - H * 0.11) / BIN)); i < Math.min(bins, (r.bottom + scroll + H * 0.11) / BIN); i++) taken[i].push([r.left - 20, r.right + 20])
+    }
+    const least = W < 720 ? 26 : Math.max(36, W * 0.032)
+    const L = new Float32Array(bins), R = new Float32Array(bins)
+    for (let i = 0; i < bins; i++) {
+      // The gap on the right, or a much wider one on the left or in between.
+      const t = taken[i].sort((a, b) => a[0] - b[0])
+      let from = 0, best = 0
+      L[i] = 0; R[i] = W
+      for (const [left, right] of t) {
+        if (left - from > best) { best = left - from; L[i] = from; R[i] = left }
+        from = Math.max(from, right)
+      }
+      if (t.length && best < Math.max((W - from) * 1.3, W * 0.12)) { L[i] = Math.min(from, W - least); R[i] = W }
+    }
+    // Bends are eased over about a third of a screen, by three box blurs.
+    laneL = ease(L); laneR = ease(R)
+  }
+  const ease = (from: Float32Array) => {
+    const reach = Math.max(4, Math.round(H * 0.07 / BIN)), n = from.length
+    let a = from
+    for (let pass = 0; pass < 3; pass++) {
+      const b = new Float32Array(n)
+      let sum = 0
+      for (let i = -reach; i <= reach; i++) sum += a[clamp(i, 0, n - 1)]
+      for (let i = 0; i < n; i++) {
+        b[i] = sum / (reach * 2 + 1)
+        sum += a[Math.min(n - 1, i + reach + 1)] - a[Math.max(0, i - reach)]
+      }
+      a = b
+    }
+    return a
   }
   /** Where the page is on the way from station to station: 2.3 is 30% of the way from the third to the fourth. */
   const progress = (scroll: number) => {
     for (let i = 0; i < stations.length - 1; i++) {
-      const a = stations[i], b = stations[i + 1]
-      const to = Math.max(b.land, a.land + H * 0.25)
-      const from = Math.max(Math.min(Math.max(a.leave, to - H * 1.75), to - H * 0.5), a.land)
-      if (scroll < to) {
-        const t = clamp((scroll - from) / (to - from))
-        // Nobody waits for a picture: once the page rests with one well on its
-        // way, it lands, and one that has landed stays.
-        return b.kind === FLAT && t > 0.42 && (resting || b.landed) ? i + 1 : i + t
-      }
+      const to = stations[i + 1].land, from = stations[i].leave
+      if (scroll < to) return i + clamp((scroll - from) / (to - from))
     }
     return stations.length - 1
   }
@@ -339,7 +391,10 @@ export function start() {
 
   // Frames --------------------------------------------------------------------
 
-  let stopped = false, place = -1, last = 0, running = false, fading = 0, blank = false, slow = 0, drawn = 0, script = 0
+  let stopped = false, place = -1, last = 0, running = false, blank = false, slow = 0, drawn = 0, script = 0
+  /** The first solid's entrance, 0 to 1, and what it is made from. */
+  let opening = 0, drawnAt = 0
+  const carried = arriving()
   const q = new Quaternion(), qa = new Quaternion(), qb = new Quaternion(), qt = new Quaternion(), axis = new Vector3(), v = new Vector3()
   const iso = new Quaternion().setFromEuler(new Euler(-0.95, 0.18, 0.42))
   const flatOut = new Quaternion().setFromEuler(new Euler(-0.5, 0, 0.08))
@@ -362,7 +417,8 @@ export function start() {
     const size = s.kind === FLAT ? s.w : Math.min(s.w, s.h * s.aspect)
     const tall = s.kind === FLAT ? s.h : size
     let grow = depth
-    if (s.kind === SOLID && s.grow < 1) grow *= out(clamp(s.grow * 1.8 - Math.hypot(u, t) * 1.1))
+    // The first solid rises out of the page once, as it opens.
+    if (s === stations[0] && opening < 1 && !carried) grow *= out(clamp(opening * 1.8 - Math.hypot(u, t) * 1.1))
     v.set(u * size * scale, t * tall * scale, (z + d / 2) * size * scale * grow).applyQuaternion(turned)
     into[0] = v.x + s.x + s.w / 2 - W / 2
     into[1] = v.y + H / 2 - (s.y - top + s.h / 2)
@@ -388,24 +444,18 @@ export function start() {
     const i0 = Math.min(Math.floor(place), stations.length - 1)
     const a = stations[i0], b = stations[Math.min(i0 + 1, stations.length - 1)]
     const t = place - i0
-    for (const s of stations) if (s.kind === FLAT && !s.landed && place > stations.indexOf(s) - 0.012) land(s)
-    load(a); load(b)
-    const later = stations[i0 + 2]
-    if (later) requestAnimationFrame(() => load(later))
+    for (const near of [a, b, stations[i0 - 1], stations[i0 + 2]]) if (near) load(near)
+    stations.forEach((s, i) => { if (s.kind === FLAT) show(s, i) })
 
     let moving = goal !== place
-    for (const s of [a, b]) {
-      if (s.kind !== SOLID || !s.shape) continue
-      if (s.grow === 0) s.el.classList.add("built")
-      if (s.grow < 1 && (s === a || t > 0.4)) { s.grow = Math.min(1, s.grow + dt / 1.5); moving = true }
-      if (s.morph < 1) { s.morph = Math.min(1, s.morph + dt / 0.75); moving = true }
-    }
+    if (opening < 1 && a.shape) { opening = Math.min(1, opening + dt / 1.4); moving = true }
+    for (const s of [a, b]) if (s.morph < 1) { s.morph = Math.min(1, s.morph + dt / 0.75); moving = true }
 
     for (const s of [a, b]) if (s.rail) s.y = s.el.getBoundingClientRect().top + top
     // Nothing to draw when the blocks rest under a real picture, or off screen.
     const seen = (s: Station) => s.y - top < H * 1.15 && s.y + s.h - top > -H * 0.15
-    const parked = t < 0.004 && a.kind === FLAT && a.landed && now > fading
-    const hidden = parked || !a.shape || (t > 0 && !b.shape) || (t === 0 && !seen(a)) || (!seen(a) && !seen(b))
+    const parked = a.kind === FLAT && a.shown === 1 && t < 0.004 && opening === 1
+    const hidden = parked || !a.shape || (t > 0 && !b.shape) || (t === 0 && !seen(a)) || (!seen(a) && !seen(b) && t === 0)
     if (hidden) {
       if (!blank) { renderer.clear(); blank = true }
     } else {
@@ -421,7 +471,7 @@ export function start() {
       slow = 0
       if (cap > 1) { cap = Math.max(1, cap - 0.5); ratio = 0; measure() } else shadows.visible = false
     }
-    running = moving || now < fading + 40
+    running = moving
     if (running) requestAnimationFrame(frame)
     report()
   }
@@ -441,13 +491,11 @@ export function start() {
     if (a.kind === FLAT) qa.slerpQuaternions(none, flatOut, depart); else qa.copy(q).multiply(a.rest)
     if (b.kind === FLAT) qb.slerpQuaternions(iso, none, arrive); else qb.copy(q).multiply(b.rest)
     const scaleB = b.kind === FLAT ? 0.72 + 0.28 * arrive : 1
-    const palette = b.flight.length ? b.flight : a.flight
+    const from = a.flight, into = b.flight.length ? b.flight : from
     const cube = Math.max(9, Math.min(W, 1400) * 0.013)
     const hit = 0.13 * Math.min(W, 1400)
     const flying = t > 0 && b.shape
     const far = camera.position.z
-    const among = clamp(Math.min(t, 1 - t) * 14)
-    const near = flying ? words.filter((r) => Math.abs(r.y - top - H / 2) < H / 2 + r.tall + 110) : []
     let stirred = false
     for (let i = 0; i < COUNT; i++) {
       const h1 = hash[i * 4], h2 = hash[i * 4 + 1], h3 = hash[i * 4 + 2], h4 = hash[i * 4 + 3]
@@ -457,11 +505,13 @@ export function start() {
       qt.copy(qa)
       if (flying) {
         pose(b, i, qb, depthB, scaleB, top, B)
-        // Each block leaves and lands in its own time.
-        const k = range(t, 0.02 + h1 * 0.28, 0.52 + h1 * 0.3)
+        // The end nearest the next stop leaves first and the rest follow, so
+        // the blocks pour from one thing into the next.
+        const lead = clamp(0.5 + a.shape![i * STRIDE + 1]) * 0.7 + h1 * 0.3
+        const k = range(t, 0.05 + lead * 0.27, 0.55 + lead * 0.27)
         const up = Math.sin(Math.PI * k)
         const s = cube * (0.6 + h2 * 0.9)
-        const bend = up * W * 0.09
+        const bend = up * Math.min(W, 1600) * 0.06
         x += (B[0] - x) * k + (h3 - 0.5) * 2 * bend
         y += (B[1] - y) * k + (h4 - 0.5) * 1.4 * bend
         z += (B[2] - z) * k + up * (90 + h2 * 330)
@@ -469,24 +519,24 @@ export function start() {
         const c = up * 0.92
         w += (s - w) * c; h += (s - h) * c; d += (s - d) * c
         r += (B[6] - r) * k; g += (B[7] - g) * k; l += (B[8] - l) * k
-        if (palette.length) {
-          const p = palette[(h4 * palette.length) | 0]
-          r += (p[0] - r) * c; g += (p[1] - g) * c; l += (p[2] - l) * c
+        // They leave in the colours of what they were and arrive in those of
+        // what they become.
+        if (into.length) {
+          const p = into[(h4 * into.length) | 0], o = from.length ? from[(h4 * from.length) | 0] : [A[6], A[7], A[8]]
+          const m = range(k, 0.3, 0.6)
+          r += (o[0] + (p[0] - o[0]) * m - r) * c; g += (o[1] + (p[1] - o[1]) * m - g) * c; l += (o[2] + (p[2] - o[2]) * m - l) * c
         }
-        if (near.length) {
-          // Words with room beside them push the blocks there. Where they fill
-          // the line, blocks shrink away instead.
-          const f = far / (far - z), sx = x * f + W / 2, sy = H / 2 - y * f + top
-          const now = Math.min(1, up * 2.5)
-          let edge = 0, gone = 0
-          for (const word of near) {
-            const soft = smooth(clamp(1.3 - Math.max(0, Math.abs(sy - word.y) - word.tall) / 130))
-            if (word.right < W * 0.74) edge = Math.max(edge, word.right * soft)
-            else gone = Math.max(gone, smooth(clamp(1.3 - Math.max(0, Math.abs(sy - word.y) - word.tall, word.left - sx, sx - word.right) / 40)))
-          }
-          if (edge) x += (edge + clamp(sx / W, -0.05, 1.05) * (W - edge) - sx) * now / f
-          if (gone) { const left = 1 - gone * among; w *= left; h *= left; d *= left }
-        }
+        // Into the channel, on the screen: across it as they were across the
+        // page, and smaller where it is narrow.
+        const f = far / (far - z), sx = x * f + W / 2
+        const bin = clamp((H / 2 - y * f + top) / BIN, 0, laneL.length - 1) | 0
+        const L = laneL[bin], wide = laneR[bin] - L
+        // In it as soon as it is clear of the thing it left or is going to.
+        const free = Math.min(Math.abs(y - A[1]), Math.abs(y - B[1])) / 60
+        const now = smooth(Math.min(1, Math.max(up * 1.6, free)))
+        x += (L + clamp(sx / W, -0.04, 1.04) * wide - sx) * now / f
+        const small = 1 + (clamp(wide / (W * 0.36), 0.34, 1) - 1) * now
+        w *= small; h *= small; d *= small
         const litB = b.kind === FLAT ? depthB : 1
         lit += (litB - lit) * k
         lit = Math.max(lit, up)
@@ -508,14 +558,44 @@ export function start() {
       if (Math.abs(speed[i]) > 0.6 || Math.abs(want - lift[i]) > 0.3) stirred = true
       if (lift[i]) { v.set(0, 0, lift[i]).applyQuaternion(qa); x += v.x; y += v.y; z += v.z }
       const i3 = i * 3, i4 = i * 4
+      if (carried && opening < 1) {
+        // From where they were on the page before this one.
+        const c = i * 14, m = range(opening, h1 * 0.35, 0.65 + h1 * 0.35), up = Math.sin(Math.PI * m)
+        x = carried[c] + (x - carried[c]) * m + (h3 - 0.5) * up * W * 0.12
+        y = carried[c + 1] + (y - carried[c + 1]) * m + (h4 - 0.5) * up * W * 0.08
+        z = carried[c + 2] + (z - carried[c + 2]) * m + up * (60 + h2 * 260)
+        w = carried[c + 3] + (w - carried[c + 3]) * m; h = carried[c + 4] + (h - carried[c + 4]) * m; d = carried[c + 5] + (d - carried[c + 5]) * m
+        qb.set(carried[c + 6], carried[c + 7], carried[c + 8], carried[c + 9])
+        qt.copy(qb.slerp(qt, m))
+        r = carried[c + 10] + (r - carried[c + 10]) * m; g = carried[c + 11] + (g - carried[c + 11]) * m; l = carried[c + 12] + (l - carried[c + 12]) * m
+        lit = carried[c + 13] + (lit - carried[c + 13]) * m
+      }
       P[i3] = x; P[i3 + 1] = y; P[i3 + 2] = z
       S[i3] = w; S[i3 + 1] = h; S[i3 + 2] = Math.max(d, 0.01)
       Q[i4] = qt.x; Q[i4 + 1] = qt.y; Q[i4 + 2] = qt.z; Q[i4 + 3] = qt.w
       C[i4] = r; C[i4 + 1] = g; C[i4 + 2] = l; C[i4 + 3] = lit
     }
     push = 0
+    drawnAt = top
     if (stirred) stir(true)
     iPos.needsUpdate = iSize.needsUpdate = iQuat.needsUpdate = iColor.needsUpdate = true
+  }
+
+  // From page to page ---------------------------------------------------------
+
+  // The Karya Labs sites share an origin. The blocks' places are kept for the
+  // next page of theirs, whose first solid is built from them.
+  function carry() {
+    if (!drawn) return
+    const all = new Int16Array(COUNT * 14)
+    for (let i = 0; i < COUNT; i++) {
+      const c = i * 14
+      for (let j = 0; j < 3; j++) { all[c + j] = clamp(iPos.array[i * 3 + j] + (j === 1 ? scrollY - drawnAt : 0), -32000, 32000); all[c + 3 + j] = iSize.array[i * 3 + j] * 16 }
+      for (let j = 0; j < 4; j++) { all[c + 6 + j] = iQuat.array[i * 4 + j] * 32000; all[c + 10 + j] = iColor.array[i * 4 + j] * 255 }
+    }
+    let bytes = ""
+    for (const b of new Uint8Array(all.buffer)) bytes += String.fromCharCode(b)
+    try { sessionStorage.setItem(CARRY, JSON.stringify({ at: Date.now(), page: location.pathname, blocks: btoa(bytes) })) } catch { /* The next page opens as usual. */ }
   }
 
   function wake() {
@@ -526,7 +606,7 @@ export function start() {
   }
   const report = () => document.dispatchEvent(new CustomEvent<Stats>("stage:frame", { detail: { blocks: COUNT, calls: shadows.visible ? 2 : 1, script, frames: drawn, asleep: !running } }))
 
-  addEventListener("scroll", scrolled, { passive: true })
+  addEventListener("scroll", wake, { passive: true })
   addEventListener("resize", measure, { passive: true })
   const sizes = new ResizeObserver(measure)
   sizes.observe(document.body)
@@ -539,14 +619,16 @@ export function start() {
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); stop() })
   const stop = () => {
     stopped = true
-    removeEventListener("scroll", scrolled)
-    clearTimeout(rest)
+    removeEventListener("scroll", wake)
+    removeEventListener("pagehide", carry)
     removeEventListener("resize", measure)
     sizes.disconnect()
     renderer.dispose()
     document.documentElement.classList.remove("staged")
+    for (const s of stations) { s.el.classList.remove("built"); s.el.style.removeProperty("--shown") }
     canvas.remove()
   }
+  addEventListener("pagehide", carry)
   document.documentElement.classList.add("staged")
   measure()
   return { stop }

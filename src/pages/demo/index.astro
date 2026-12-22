@@ -3,7 +3,7 @@
 import Base from "../../layouts/Base.astro"
 import Icon from "../../components/Icon.astro"
 import Shot from "../../components/Shot.astro"
-import { projects, fieldStyle, flight, sparks, DEMO_HOST } from "../../lib/data"
+import { projects, fieldStyle, groundFrom, flight, sparks, DEMO_HOST } from "../../lib/data"
 
 const demos = projects.filter((p) => p.demo)
 const without = projects.filter((p) => !p.demo)
@@ -24,7 +24,7 @@ const without = projects.filter((p) => !p.demo)
   </section>
   <ul class="demos">
     {demos.map((p) => (
-      <li class:list={["field", p.slug]} style={fieldStyle(p)}>
+      <li class:list={["field", p.slug]} style={`${groundFrom(p, demos)};${fieldStyle(p) ?? ""}`}>
         <div class="wrap">
           <div class="demo-copy">
             <p class="who"><img src={`/icons/${p.icon}`} width="40" height="40" alt="">{p.name}</p>

@@ -69,6 +69,12 @@ export const shortDate = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${
 /** Inline style for a project's colour field (.field in site.css). */
 export const fieldStyle = (p: Project) => (p.field ? `--field:${p.field.bg};--on:${p.field.ink}` : undefined)
 
+/** The ground a project's chapter starts from: the colour of the one before it. */
+export const groundFrom = (p: Project, among = projects) => {
+  const before = among[among.indexOf(p) - 1]
+  return `--from:${!before ? "var(--paper)" : (before.field?.bg ?? (before.slug === "kata" ? "var(--well)" : "var(--ink)"))}`
+}
+
 /** The colours a project's blocks turn while they fly to its window. */
 export const flight: Record<string, string> = {
   matty: "#ff4f7b,#3d1c7a,#2238c9,#ff4f7b",

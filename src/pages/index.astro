@@ -7,7 +7,7 @@ import Motion from "../components/Motion.astro"
 import Words from "../components/Words.astro"
 import Play from "../components/Play.astro"
 import Shot from "../components/Shot.astro"
-import { projects, allReleases, bySlug, fieldStyle, flight, sparks, type Project } from "../lib/data"
+import { projects, allReleases, bySlug, fieldStyle, groundFrom, flight, sparks, type Project } from "../lib/data"
 
 // The stack: each project sits above what it is built with.
 const level = (p: Project, seen = new Set<string>()): number => {
@@ -52,7 +52,7 @@ const lastMonth = allReleases.filter((r) => r.date >= since).length
 
   <div id="projects">
     {projects.map((p) => (
-      <section class:list={["field", "ch", p.slug]} id={p.slug} style={fieldStyle(p)} aria-labelledby={`${p.slug}-title`}>
+      <section class:list={["field", "ch", p.slug]} id={p.slug} style={`${groundFrom(p)};${fieldStyle(p) ?? ""}`} aria-labelledby={`${p.slug}-title`}>
         <div class="wrap">
           <header class="ch-head">
             <h2 id={`${p.slug}-title`} data-stage-clear><Words text={p.headline ?? p.tagline} /></h2>
@@ -66,14 +66,14 @@ const lastMonth = allReleases.filter((r) => r.date >= since).length
           {p.kind === "app" && p.shots[0] && <Shot shot={p.shots[0]} class="window" flight={flight[p.slug]} sizes="(min-width: 1440px) 1376px, calc(100vw - 32px)" />}
           <div class="ch-play">
             {p.play === "list" && <div class="solid" data-stage="solid" data-stage-tilt="-10 24 0" data-stage-accents={sparks} data-stage-flight={flight[p.slug]}><Art slug={p.slug} /></div>}
-            <Play p={p} />
+            {p.play === "icons" || p.play === "themes" ? <Play p={p} /> : <div data-stage-clear><Play p={p} /></div>}
           </div>
         </div>
       </section>
     ))}
   </div>
 
-  <section class="ch paper" id="stack">
+  <section class="ch paper" id="stack" style="--from:var(--well)">
     <div class="wrap stack-grid">
       <div class="solid" data-stage="solid" data-stage-shape="plates:#3d5afe|#1fa463,#e07a45,#111114,#a3a3a8" data-stage-tilt="-60 0 45"></div>
       <div class="stack-copy">

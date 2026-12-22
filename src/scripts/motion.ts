@@ -8,6 +8,8 @@ const STAGE = "/stage/1/stage.js"
 const saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
 const able = !matchMedia("(prefers-reduced-motion: reduce)").matches && "WebGL2RenderingContext" in window && !!document.querySelector("[data-stage]")
 const wants = () => { try { return localStorage.getItem(KEY) !== "off" } catch { return true } }
+/** Blocks on their way from another page of ours, which don't wait. */
+const coming = () => { try { return !!sessionStorage.getItem("karya-blocks") } catch { return false } }
 const buttons = document.querySelectorAll<HTMLButtonElement>("[data-motion]")
 const meters = document.querySelectorAll<HTMLElement>("[data-meter]")
 let running: { stop(): void } | undefined
@@ -32,7 +34,8 @@ if (able) {
   for (const m of meters) m.hidden = true
   if (wants() && !saver) {
     const soon = () => ("requestIdleCallback" in window ? requestIdleCallback(() => start(), { timeout: 1200 }) : setTimeout(start, 200))
-    if (document.readyState === "complete") soon()
+    if (coming()) start()
+    else if (document.readyState === "complete") soon()
     else addEventListener("load", soon, { once: true })
   }
   for (const b of buttons) b.addEventListener("click", () => {
