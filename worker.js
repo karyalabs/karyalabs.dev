@@ -11,11 +11,11 @@
 
 const DEMO_HOST = "demo.karyalabs.dev"
 // Files the pages load from their own host, on either host.
-const SHARED = /^\/(fonts|icons|shots|_astro)\/|^\/(site\.js|favicon\.svg|favicon\.ico|apple-touch-icon\.png)$/
+const SHARED = /^\/(fonts|icons|shots|_astro)\/|^\/(search\.json|icons\.json|favicon\.svg|favicon\.ico|apple-touch-icon\.png)$/
 
 // Cloudflare doesn't apply a _headers file to responses that go through a
 // Worker, and with run_worker_first every response does, so the headers are
-// set here. site.js is the only script; the CSP allows no inline ones
+// set here. Scripts are files in _astro/; the CSP allows no inline ones
 // (scripts/check-dist.mjs checks).
 const SECURITY = {
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",

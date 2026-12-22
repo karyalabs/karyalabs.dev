@@ -7,9 +7,14 @@
   Worker route always wins over the hub's, by design.
 - The design is ink on paper from the brand in `karyalabs/.github/brand`:
   Geist, the square full stop, no accent colour. Colour on a page comes only
-  from projects' icons and screenshots.
+  from projects: their icons, their screenshots and one full-width field each,
+  in a colour from the icon (`field` in `projects.toml`).
+- Things to try on a page (`src/components/play/`) work with the keyboard,
+  respect reduced motion, and leave the page readable without JavaScript. Say
+  when one is a simulation. Every number shown says how it was measured.
 - No third-party requests: everything a page loads is in `public/` or built
   into `dist/`. `bun run build` checks this.
 - Before a pull request: `bun run build` and `bun run test`. A visible change
-  gets before and after screenshots, light and dark, linked from
-  `karyalabs/assets` under `karyalabs.dev/<PR number>/`.
+  gets before and after screenshots, light and dark, as an artifact on the
+  pull request (`scripts/pr-screenshots.py --repo karyalabs/karyalabs.dev` in
+  `karyalabs/matty`).

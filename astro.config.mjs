@@ -7,5 +7,7 @@ export default defineConfig({
   site: "https://karyalabs.dev",
   trailingSlash: "always",
   build: { inlineStylesheets: "always", format: "directory" },
+  // The CSP allows no inline scripts, so none are small enough to inline.
+  vite: { build: { assetsInlineLimit: 0 } },
   devToolbar: { enabled: false },
 })

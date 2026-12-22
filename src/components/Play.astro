@@ -1,0 +1,15 @@
+---
+// The thing to try for a project.
+import type { Project } from "../lib/data"
+import Race from "./play/Race.astro"
+import Purge from "./play/Purge.astro"
+import Themes from "./play/Themes.astro"
+import Icons from "./play/Icons.astro"
+import List from "./play/List.astro"
+const { p, full = false } = Astro.props as { p: Project; full?: boolean }
+---
+{p.play === "race" && <Race />}
+{p.play === "purge" && <Purge />}
+{p.play === "themes" && <Themes shot={p.shots[0]} />}
+{p.play === "icons" && <Icons full={full} />}
+{p.play === "list" && <List />}

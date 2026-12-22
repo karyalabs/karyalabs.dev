@@ -5,29 +5,35 @@ import { pathToFileURL } from "node:url"
 import { loadProjects } from "./registry.mjs"
 
 export type Link = { label: string; href: string }
-export type Release = { iconFacts?: { label: string; value: string }[]; tag: string; version: string; date: string; url: string; prerelease: boolean; summary: string }
+export type Release = { iconFacts?: { label: string; value: string }[]; tag: string; version: string; date: string; url: string; prerelease: boolean; summary: string; files: { name: string; size: number }[] }
+export type Shot = { id: string; alt: string; title?: string; text?: string; base: string; dark: boolean; width: number; height: number; widths: number[] }
 export type Project = {
   slug: string; name: string; repo: string; kind: "app" | "library"
   sitemap?: boolean
   status?: "experimental" | "beta" | "stable" | "archived"
-  tagline: string; summary: string; about: string[]; icon: string; shot?: string
+  tagline: string; summary: string; about: string[]; icon: string; shots: Shot[]
+  job?: string; headline?: string; field?: { bg: string; ink: string }; play?: "race" | "purge" | "themes" | "icons" | "list"
+  numbers?: { items: { value: string; label: string }[]; note: string; href?: string }; faq: { q: string; a: string }[]
   install?: string; get?: Link; links: Link[]; facts: { label: string; value: string }[]
   language?: string; license?: string; platforms: string[]
   built_with: string[]; used_by: string[]
   social?: { image: string; width: number; height: number; alt: string }
   demo?: { note: string; requires?: string; redirect?: string }
-  releases: Release[]; latest?: Release; hasShot: boolean
+  releases: Release[]; latest?: Release; download?: string
 }
 
 // From the repository root; Astro moves this module when it builds.
 const root = pathToFileURL(`${process.cwd()}/`)
 const releasesFile = new URL("src/generated/releases.json", root)
-const shotsDir = new URL("public/shots/", root)
+const shotsFile = new URL("src/generated/shots.json", root)
+const made: Record<string, Omit<Shot, "id" | "alt">> = existsSync(shotsFile) ? JSON.parse(readFileSync(shotsFile, "utf8")) : {}
 const releases: Record<string, Release[]> = existsSync(releasesFile)
   ? JSON.parse(readFileSync(releasesFile, "utf8"))
   : {}
 
-export const projects: Project[] = (loadProjects() as Omit<Project, "releases" | "latest" | "hasShot">[]).map((p) => {
+const size = (bytes?: number) => (bytes ? `${Math.round(bytes / 1e6)} MB` : undefined)
+
+export const projects: Project[] = (loadProjects() as Omit<Project, "releases" | "latest" | "download">[]).map((p) => {
   const list = releases[p.slug] ?? []
   // {tag} in the main action: the newest release, prereleases included.
   const get = p.get?.href.includes("{tag}")
@@ -41,7 +47,10 @@ export const projects: Project[] = (loadProjects() as Omit<Project, "releases" |
     facts: [...p.facts, ...(list[0]?.iconFacts ?? [])],
     releases: list,
     latest: list[0],
-    hasShot: Boolean(p.shot) && ["light", "dark"].every((t) => [".webp", "-480.webp", "-720.webp", "-960.webp"].every((s) => existsSync(new URL(`${p.slug}-${t}${s}`, shotsDir)))),
+    // Screenshots the prebuild could fetch.
+    shots: p.shots.filter((shot) => made[`${p.slug}/${shot.id}`]).map((shot) => ({ ...shot, ...made[`${p.slug}/${shot.id}`] })),
+    // The size of the file the main action downloads.
+    download: size(list[0]?.files?.find((f) => get?.href.endsWith(`/${f.name}`))?.size),
   }
 })
 
@@ -56,6 +65,9 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export const longDate = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}, ${d.slice(0, 4)}`
 /** "2026-11-15" → "Nov 15" */
 export const shortDate = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}`
+
+/** Inline style for a project's colour field (.field in site.css). */
+export const fieldStyle = (p: Project) => (p.field ? `--field:${p.field.bg};--on:${p.field.ink}` : undefined)
 
 export const kindLabel = (p: Project) =>
   [p.kind === "app" ? "App" : "Library", p.status && p.status[0].toUpperCase() + p.status.slice(1)].filter(Boolean).join(" · ")

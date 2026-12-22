@@ -4,3 +4,4 @@ dist/
 .wrangler/
 public/shots/
 src/generated/
+public/icons.json

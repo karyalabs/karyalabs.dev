@@ -1,0 +1,15 @@
+---
+// The few interface icons the hub itself uses, from Lucide (ISC).
+const paths = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  menu: '<path d="M4 8h16M4 16h16"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  down: '<path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/>',
+  play: '<path d="M7 4.5v15L19 12Z"/>',
+  file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Zm0 0v5h5"/>',
+  shield: '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6Zm-3 9 2 2 4-4"/>',
+  swap: '<path d="m9 7-5 5 5 5M15 7l5 5-5 5"/>',
+} as const
+const { name } = Astro.props as { name: keyof typeof paths }
+---
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true" set:html={paths[name]} />

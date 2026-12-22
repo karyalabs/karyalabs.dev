@@ -1,0 +1,33 @@
+---
+// What Bonsai's Purge from History does, on a made-up repository. The commits
+// before the first one with the file keep their hashes, as in Git.
+const commits = [
+  { msg: "Add harvest calendar", id: "e409e42", next: "7b1c0da", files: ["calendar.py"] },
+  { msg: "Rotate API client", id: "b24e751", next: "c93f5e8", files: [".env", "client.py"] },
+  { msg: "Bump dependencies", id: "74cf9e8", next: "1ad6b27", files: ["uv.lock"] },
+  { msg: "Connect the weather API", id: "e3331bd", next: "50e8f3c", files: [".env", "weather.py"] },
+  { msg: "Tidy up logging", id: "18bc941", next: "18bc941", files: ["log.py"] },
+  { msg: "Start the orchard tracker", id: "1f6bd0a", next: "1f6bd0a", files: ["README.md"] },
+]
+---
+<div class="purge" data-purge data-state="leaked">
+  <div class="purge-head">
+    <span class="branch">main</span>
+    <span class="purge-status" role="status" data-purge-status>.env is in 2 commits</span>
+  </div>
+  <ol>
+    {commits.map((c) => (
+      <li data-commit data-id={c.id} data-next={c.next} class:list={{ hit: c.files.includes(".env") }}>
+        <span class="node" aria-hidden="true"></span>
+        <span class="msg">{c.msg}</span>
+        <span class="files">{c.files.map((f) => <span class:list={["file", { secret: f === ".env" }]}>{f}</span>)}</span>
+        <code class="hash" data-hash>{c.id}</code>
+      </li>
+    ))}
+  </ol>
+  <div class="purge-foot">
+    <button type="button" class="btn small" data-purge-go hidden>Purge .env from history</button>
+    <p class="fineprint">A made-up repository. In Bonsai this is Tools › Purge from History.</p>
+  </div>
+</div>
+<script src="../../scripts/purge.ts"></script>

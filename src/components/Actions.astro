@@ -1,0 +1,24 @@
+---
+// A project's main action, its demo and what a visitor should know first.
+import { DEMO_HOST, type Project } from "../lib/data"
+import Icon from "./Icon.astro"
+import Install from "./Install.astro"
+const { p, more } = Astro.props as { p: Project; more?: boolean }
+const home = `https://karyalabs.dev/${p.slug}/`
+const main = p.get ?? { label: `About ${p.name}`, href: home }
+const download = /^(Get|Download)/.test(main.label)
+const notes = [
+  p.latest && `v${p.latest.version}`,
+  p.download,
+  p.platforms.length && p.kind === "app" ? p.platforms.join(", ") : p.language,
+  p.license && `${p.license} license`,
+].filter(Boolean)
+---
+<div class="actions">
+  <a class="btn" href={main.href}>{download && <Icon name="down" />}{main.label}</a>
+  {p.demo && <a class="btn ghost" href={`${DEMO_HOST}/${p.slug}/`}>Try the demo</a>}
+  {more && main.href !== home && <a class="more" href={home}>More about {p.name}<Icon name="arrow" /></a>}
+  {!more && p.links.map((l) => <a class="more" href={l.href}>{l.label}</a>)}
+</div>
+{p.install && <Install line={p.install} />}
+<p class="notes">{notes.map((n) => <span>{n}</span>)}</p>

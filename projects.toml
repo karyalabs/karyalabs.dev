@@ -17,7 +17,21 @@
 #   summary     two or three sentences for the card and the project page
 #   about       optional paragraphs for the project page
 #   icon        a file under public/icons/
-#   shot        optional: karyalabs/assets path without "-light-1200.webp"
+#   headline    optional: the benefit in one short line; the page's h1 and the
+#               home page's heading for the project
+#   job         optional: what a visitor came to do, for the list at the top of
+#               the home page
+#   field       optional: { bg, ink } for the project's colour field, taken from
+#               its icon. Without it the field is the page's ink.
+#   shots       optional: screenshots, the first one the main picture.
+#               { id, alt, light, dark?, title?, text?, crop? }. light and dark
+#               are "owner/repo@ref:path" in a public Karya Labs repository, and
+#               crop is [left, top, width, height] in the source's pixels. The
+#               ones after the first with a title and text make the page's tour.
+#   play        optional: the thing to try on the page (src/components/play/)
+#   numbers     optional: { items = [{ value, label }], note, href } measured
+#               results, with how they were measured
+#   faq         optional: { q, a } pairs
 #   install     optional: one shell line people copy
 #   get         optional: { label, href } for the main action. {tag} in href
 #               becomes the newest release's tag, prereleases included, so
@@ -37,11 +51,17 @@ sitemap = true
 name = "Matty"
 repo = "karyalabs/matty"
 kind = "app"
-status = "beta"
+status = "stable"
 tagline = "A fast, native Mattermost client."
+job = "Chat with my team on Mattermost"
+headline = "Mattermost at native speed"
+field = { bg = "#3d5afe", ink = "#ffffff" }
+play = "race"
 summary = "One small process with no browser inside. It opens in a fraction of a second, switches channels without a spinner, and keeps working offline."
 icon = "matty.svg"
-shot = "matty/site/channel"
+shots = [
+  { id = "channel", light = "karyalabs/assets@6efc034fdf50120554e5175762b206e6bed71698:matty/site/channel-light-2400.webp", dark = "karyalabs/assets@6efc034fdf50120554e5175762b206e6bed71698:matty/site/channel-dark-2400.webp", alt = "Matty showing a channel in a sample workspace, with unread channels and direct messages in the sidebar" },
+]
 language = "Rust"
 license = "MIT"
 platforms = ["macOS", "Linux", "Windows", "Web"]
@@ -59,13 +79,36 @@ repo = "karyalabs/bonsai"
 kind = "app"
 status = "beta"
 tagline = "A native Git client for macOS."
+job = "Work with Git on a Mac"
+headline = "Every Git job in one fast Mac window"
+field = { bg = "#0b4f36", ink = "#ffffff" }
+play = "purge"
 summary = "History, branches, worktrees and pull requests in one fast native window. It can also purge a leaked file from every commit in a few clicks."
 about = [
+  "Stage a file, a hunk or a single line, and read the diff beside it. ⌘Z undoes a commit, a branch switch or a discard.",
   "Sign in to GitHub, GitLab or Bitbucket to clone, review and comment on pull requests, check CI and work through issues without leaving the app.",
   "Bonsai runs the Git already on your Mac, so your config and hooks work as they do in Terminal. Purging a file backs up every ref first, then guides the force-push.",
 ]
 icon = "bonsai.svg"
-shot = "bonsai/site/compare"
+shots = [
+  { id = "changes", light = "karyalabs/bonsai@17e53e3b5aa623c8c3971e34a6ce8ba0a30ab0bf:docs/screenshots/polish-2026-12/a-changes-dirty-after.png", dark = "karyalabs/bonsai@17e53e3b5aa623c8c3971e34a6ce8ba0a30ab0bf:docs/screenshots/polish-2026-12/a-changes-dirty-dark-after.png", alt = "Bonsai's Changes view, with staged and unstaged files beside a diff" },
+  { id = "history", light = "karyalabs/bonsai@17e53e3b5aa623c8c3971e34a6ce8ba0a30ab0bf:docs/screenshots/polish-2026-12/a-history-after.png", alt = "Bonsai's History view, with a commit graph and the selected commit's diff", title = "History", text = "The whole commit graph in one list. Search it by message, author, path or the code a commit changed." },
+  { id = "review", light = "karyalabs/bonsai@17e53e3b5aa623c8c3971e34a6ce8ba0a30ab0bf:docs/screenshots/redesign/after-pull-review.png", alt = "A pull request open in Bonsai with its merge options and conversation", title = "Pull requests", text = "Review, comment, check CI and merge without opening a browser. It works with GitHub, GitLab, Bitbucket and Gitea." },
+  { id = "conflict", light = "karyalabs/bonsai@17e53e3b5aa623c8c3971e34a6ce8ba0a30ab0bf:docs/screenshots/redesign/after-conflict.png", alt = "A merge conflict in Bonsai with buttons to use the current side, the incoming side or both", title = "Conflicts", text = "See both sides of each conflict and take one, the other or both. You can save partway and come back to it." },
+  { id = "tools", light = "karyalabs/bonsai@17e53e3b5aa623c8c3971e34a6ce8ba0a30ab0bf:docs/screenshots/redesign/after-tools.png", dark = "karyalabs/bonsai@17e53e3b5aa623c8c3971e34a6ce8ba0a30ab0bf:docs/screenshots/redesign/dark-tools.png", alt = "Bonsai's Tools page, grouped into Understand, Recover, and Rewrite and secure", title = "Tools", text = "The Git jobs people look up, on one page: recover lost commits, restore a deleted file, find the commit that broke something." },
+]
+numbers = { items = [
+  { value = "42 ms", label = "to open a repository" },
+  { value = "132 ms", label = "to show the first page of history" },
+  { value = "106 MB", label = "of memory with all of that history loaded" },
+], note = "Measured on a generated repository with 100,000 commits and 10,000 changed files, on a 4-core Linux cloud machine in November 2026.", href = "https://github.com/karyalabs/bonsai/blob/main/docs/performance.md" }
+faq = [
+  { q = "Will it change how Git works on my Mac?", a = "No. Bonsai runs the Git you already have, so your config, hooks and credentials keep working as they do in Terminal. You can switch between the two at any time." },
+  { q = "What happens when I purge a file?", a = "Bonsai backs up every ref, rewrites the commits that held the file, then guides you through the force-push. Anyone who cloned earlier keeps the old commits, so change the secret too." },
+  { q = "Is it finished?", a = "It's a beta, released often. Everyday Git work is there, and each release says what changed." },
+  { q = "Does it cost anything?", a = "No. Bonsai is free and open source under the MIT license." },
+  { q = "Is there a Windows or Linux version?", a = "Not today. Bonsai needs macOS 14 or newer." },
+]
 language = "Rust"
 license = "MIT"
 platforms = ["macOS"]
@@ -84,13 +127,20 @@ repo = "karyalabs/gpuicn"
 kind = "library"
 status = "experimental"
 tagline = "Native, editable UI components for GPUI."
+job = "Build a native app in Rust"
+headline = "Components you own, line by line"
+field = { bg = "#e07a45", ink = "#111114" }
+play = "themes"
 summary = "Components in the style of shadcn/ui, from Button and Dialog to Sidebar and Virtual List. The CLI copies the Rust source into your app, so you own every line."
 icon = "gpuicn.webp"
+shots = [
+  { id = "board", light = "karyalabs/assets@6efc034fdf50120554e5175762b206e6bed71698:gpuicn/193/home-light.png", dark = "karyalabs/assets@6efc034fdf50120554e5175762b206e6bed71698:gpuicn/193/home-themed-dark.png", crop = [96, 640, 1238, 590], alt = "A board of gpuicn components: a calendar, a form, buttons, tabs, switches and a color picker" },
+]
 install = "cargo install gpuicn-cli"
 language = "Rust"
 license = "MIT"
 built_with = ["gpui-icons"]
-get = { label = "Catalog", href = "https://karyalabs.dev/gpuicn/" }
+get = { label = "Browse components", href = "https://karyalabs.dev/gpuicn/" }
 links = [{ label = "GitHub", href = "https://github.com/karyalabs/gpuicn" }]
 demo = { note = "Every component in one GPUI app, grouped and searchable, in light and dark.", requires = "WebGPU or WebGL 2", redirect = "https://karyalabs.dev/gpuicn/app/" }
 
@@ -101,19 +151,27 @@ name = "gpui-icons"
 repo = "karyalabs/gpui-icons"
 kind = "library"
 tagline = "The complete Lucide icon set for GPUI."
+job = "Find an icon for a GPUI app"
+headline = "Find the icon. Copy the Rust."
+play = "icons"
 summary = "Embed Lucide SVGs in your app and look them up by name or alias. Native and WebAssembly builds use the same assets and fetch nothing at runtime."
 about = [
   "Look icons up by enum, by name or by alias. Names round-trip through config files, so a setting can store an icon by name.",
   "It is a standalone library that works with any GPUI app, and gpuicn is one of the projects that uses it. It is not affiliated with Lucide.",
 ]
 icon = "gpui-icons.svg"
+faq = [
+  { q = "Do I have to use gpuicn?", a = "No. gpui-icons works with any GPUI app. gpuicn is one of the projects that uses it." },
+  { q = "Does it download icons at runtime?", a = "No. Every SVG is embedded in your binary, on native and on WebAssembly." },
+  { q = "Why is my icon invisible?", a = "GPUI doesn't paint an SVG without a color. Call .text_color(...) on the icon with a color from your theme." },
+  { q = "Can I store an icon in a config file?", a = "Yes. Names round-trip: Display writes the canonical name, and FromStr reads it back, aliases included." },
+]
 install = "cargo add gpui-icons"
-language = "Rust 1.98 or newer"
+language = "Rust 1.100 or newer"
 license = "MIT and ISC"
 platforms = ["Native", "WebAssembly"]
-get = { label = "Usage", href = "https://github.com/karyalabs/gpui-icons#use" }
+get = { label = "How to use it", href = "https://github.com/karyalabs/gpui-icons#use" }
 links = [
-  { label = "Browse icons", href = "https://karyalabs.dev/gpuicn/icons/" },
   { label = "GitHub", href = "https://github.com/karyalabs/gpui-icons" },
 ]
 
@@ -125,6 +183,9 @@ social = { image = "/kata/app/social.png?v=620f567f", width = 1280, height = 640
 kind = "library"
 status = "experimental"
 tagline = "Composable interaction primitives for Dart."
+job = "Get lists and pickers right in Dart"
+headline = "Lists and pickers that behave"
+play = "list"
 summary = "You draw the rows. Kata tracks the active row, the selection and where a range starts. Keyboard, pointer, accessibility and agent actions share the same rules."
 about = [
   "The first primitive is a multi-select list. Its controller runs in pure Dart, so you can test selection without rendering a widget. The Flutter bindings handle focus and input while you decide how each row looks.",
@@ -132,7 +193,15 @@ about = [
   "Flutter is the first framework integration. The browser lab uses the same Dart controller with native HTML controls. A Jaspr experiment is planned.",
 ]
 icon = "kata.svg"
-shot = "kata/site/selection"
+shots = [
+  { id = "selection", light = "karyalabs/assets@6efc034fdf50120554e5175762b206e6bed71698:kata/site/selection-light-1200.webp", dark = "karyalabs/assets@6efc034fdf50120554e5175762b206e6bed71698:kata/site/selection-dark-1200.webp", alt = "Kata's selection lab, with Atlas and Orbit selected and an inspector beside the list" },
+]
+faq = [
+  { q = "Which frameworks does it work with?", a = "Flutter is the first integration. The core package is pure Dart, so the rules run and can be tested without a widget." },
+  { q = "What does it look like out of the box?", a = "Like nothing, on purpose. Kata decides what is active, selected and allowed. Your code draws every row." },
+  { q = "What are agent actions?", a = "A way for an assistant to ask for a change through the same rules as a person. You choose what it can see, and a request made against an old state is rejected." },
+  { q = "Can I install it from pub.dev?", a = "Not yet. Both packages are experimental and unpublished, so for now you use them from source." },
+]
 language = "Dart"
 license = "MIT"
 get = { label = "Quick start", href = "https://github.com/karyalabs/kata#quick-start" }
