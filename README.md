@@ -106,6 +106,11 @@ organization variable `CLOUDFLARE_ACCOUNT_ID`. The token needs **Workers Scripts
 account and **Workers Routes: Edit** on the `karyalabs.dev` zone. Both hosts
 already have proxied DNS records for Matty's routes.
 
+## Staging
+
+Pull requests from a `claude/` branch or labelled `staging` get a copy of the
+hub, Matty and gpuicn on one address before anything is live: `staging/README.md`.
+
 ## Privacy
 
 No cookies, no analytics and no third-party requests. Fonts, icons and

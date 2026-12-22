@@ -6,6 +6,8 @@
   ],
   "exclude": [
     "dist",
+    "staging/dist",
+    ".staging",
     "public"
   ],
   "compilerOptions": {

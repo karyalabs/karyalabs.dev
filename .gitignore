@@ -6,3 +6,6 @@ public/shots/
 src/generated/
 public/icons.json
 public/stage/
+staging/dist/
+staging/headers.json
+.staging/
