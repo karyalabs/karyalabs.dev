@@ -446,6 +446,7 @@ export function start() {
     const hit = 0.13 * Math.min(W, 1400)
     const flying = t > 0 && b.shape
     const far = camera.position.z
+    const among = clamp(Math.min(t, 1 - t) * 14)
     const near = flying ? words.filter((r) => Math.abs(r.y - top - H / 2) < H / 2 + r.tall + 110) : []
     let stirred = false
     for (let i = 0; i < COUNT; i++) {
@@ -484,7 +485,7 @@ export function start() {
             else gone = Math.max(gone, smooth(clamp(1.3 - Math.max(0, Math.abs(sy - word.y) - word.tall) / 40, 0, 1)))
           }
           if (edge) x += (edge + clamp(sx / W, -0.05, 1.05) * (W - edge) - sx) * now / f
-          if (gone) { const left = 1 - gone * now; w *= left; h *= left; d *= left }
+          if (gone) { const left = 1 - gone * among; w *= left; h *= left; d *= left }
         }
         const litB = b.kind === FLAT ? depthB : 1
         lit += (litB - lit) * k

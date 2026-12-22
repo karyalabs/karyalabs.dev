@@ -53,7 +53,7 @@ const title = `${p.name}: ${p.tagline.replace(/\.$/, "")}`
 
   {lead && p.play && (
     <section class="section">
-      <div class="wrap try">
+      <div class="wrap try" data-stage-clear>
         {play && <div class="try-copy"><h2>{play[0]}<span class="stop" aria-hidden="true"></span></h2><p>{play[1]}</p></div>}
         <Play p={p} full />
       </div>
@@ -62,7 +62,7 @@ const title = `${p.name}: ${p.tagline.replace(/\.$/, "")}`
 
   {tour.length > 1 && (
     <section class="section">
-      <div class="wrap tour" data-tour>
+      <div class="wrap tour" data-stage-clear data-tour>
         <h2>A look around<span class="stop" aria-hidden="true"></span></h2>
         <div class="tabs" role="tablist" aria-label={`Parts of ${p.name}`}>
           {tour.map((s) => <button type="button" role="tab" id={`tab-${s.id}`} aria-controls={`panel-${s.id}`}>{s.title}</button>)}
@@ -79,7 +79,7 @@ const title = `${p.name}: ${p.tagline.replace(/\.$/, "")}`
 
   {p.numbers && (
     <section class="section">
-      <div class="wrap">
+      <div class="wrap" data-stage-clear>
         <h2>Still quick with 100,000 commits<span class="stop" aria-hidden="true"></span></h2>
         <dl class="numbers">{p.numbers.items.map((n) => <div><dd>{n.value}</dd><dt>{n.label}</dt></div>)}</dl>
         <p class="fineprint">{p.numbers.note} {p.numbers.href && <a href={p.numbers.href}>See how it was measured</a>}</p>
@@ -88,7 +88,7 @@ const title = `${p.name}: ${p.tagline.replace(/\.$/, "")}`
   )}
 
   <section class="section">
-    <div class="wrap p-body">
+    <div class="wrap p-body" data-stage-clear>
       <div class="prose">
         <h2>What it is<span class="stop" aria-hidden="true"></span></h2>
         {p.about.length ? p.about.map((para) => <p>{para}</p>) : <p>{p.summary}</p>}
@@ -104,7 +104,7 @@ const title = `${p.name}: ${p.tagline.replace(/\.$/, "")}`
 
   {p.faq.length > 0 && (
     <section class="section">
-      <div class="wrap faq-grid">
+      <div class="wrap faq-grid" data-stage-clear>
         <h2>Questions<span class="stop" aria-hidden="true"></span></h2>
         <div class="faq">{p.faq.map((f, i) => <details open={i === 0}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
       </div>
@@ -113,7 +113,7 @@ const title = `${p.name}: ${p.tagline.replace(/\.$/, "")}`
 
   {p.releases.length > 0 && (
     <section class="section">
-      <div class="wrap">
+      <div class="wrap" data-stage-clear>
         <div class="head">
           <h2>What's new<span class="stop" aria-hidden="true"></span></h2>
           <a class="more" href={`https://github.com/${p.repo}/releases`}>All releases</a>

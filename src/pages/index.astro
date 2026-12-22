@@ -98,7 +98,7 @@ const lastMonth = allReleases.filter((r) => r.date >= since).length
 
   {recent.length > 0 && (
     <section class="section" id="releases">
-      <div class="wrap">
+      <div class="wrap" data-stage-clear>
         <div class="head">
           <h2>{lastMonth > 1 ? `${lastMonth} releases in the last 30 days` : "Releases"}<span class="stop" aria-hidden="true"></span></h2>
           <a class="more" href="/feed.xml">Follow the feed</a>
