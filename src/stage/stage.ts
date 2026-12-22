@@ -482,7 +482,7 @@ export function start() {
           for (const word of near) {
             const soft = smooth(clamp(1.3 - Math.max(0, Math.abs(sy - word.y) - word.tall) / 130))
             if (word.right < W * 0.74) edge = Math.max(edge, word.right * soft)
-            else gone = Math.max(gone, smooth(clamp(1.3 - Math.max(0, Math.abs(sy - word.y) - word.tall) / 40, 0, 1)))
+            else gone = Math.max(gone, smooth(clamp(1.3 - Math.max(0, Math.abs(sy - word.y) - word.tall, word.left - sx, sx - word.right) / 40)))
           }
           if (edge) x += (edge + clamp(sx / W, -0.05, 1.05) * (W - edge) - sx) * now / f
           if (gone) { const left = 1 - gone * among; w *= left; h *= left; d *= left }
