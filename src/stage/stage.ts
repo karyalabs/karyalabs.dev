@@ -416,7 +416,11 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
     slow = !hidden && dt > 0.024 ? slow + 1 : Math.max(0, slow - 0.25)
     if (slow > 24 && (hidden || (cap > 1 && !moving))) {
       slow = 0
-      if (cap > 1) { cap = Math.max(1, cap - 0.5); ratio = 0; measure() } else engine.shadows = false
+      if (cap > 1) {
+        cap = Math.max(1, cap - 0.5); ratio = 0; measure()
+        // A canvas is empty after a change of size, so it needs one more frame.
+        moving = true
+      } else engine.shadows = false
     }
     running = moving
     if (running) requestAnimationFrame(frame)
