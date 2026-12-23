@@ -1,0 +1,38 @@
+---
+// Kata's multi-select rules on a small list: one tab stop, ranges from an
+// anchor, archived rows skipped, and an agent request that goes stale.
+const rows = [
+  { id: "atlas", name: "Atlas" },
+  { id: "orbit", name: "Orbit" },
+  { id: "lumen", name: "Lumen", archived: true },
+  { id: "mesa", name: "Mesa" },
+  { id: "nova", name: "Nova" },
+]
+---
+<div class="sel" data-list>
+  <div class="sel-list">
+    <h3 id="sel-title">Projects</h3>
+    <ul role="listbox" tabindex="0" aria-multiselectable="true" aria-labelledby="sel-title" aria-describedby="sel-help" data-rows>
+      {rows.map((r) => (
+        <li role="option" id={`sel-${r.id}`} data-id={r.id} aria-selected="false" aria-disabled={r.archived ? "true" : undefined}>
+          <svg viewBox="0 0 96 96" fill="currentColor" aria-hidden="true"><path d="M5 6H29V15H15V81H29V90H5ZM91 6H67V15H81V81H67V90H91Z"/><circle cx="48" cy="48" r="18"/></svg>
+          <span>{r.name}</span>
+          {r.archived && <small>Archived</small>}
+        </li>
+      ))}
+    </ul>
+    <p class="fineprint" id="sel-help">Click rows, or use <kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Space</kbd>. Hold <kbd>Shift</kbd> for a range.</p>
+  </div>
+  <div class="sel-inspect">
+    <h3>What the controller knows</h3>
+    <dl>
+      <dt>Selected</dt><dd data-out="selected">none</dd>
+      <dt>Active</dt><dd data-out="active">none</dd>
+      <dt>Range starts at</dt><dd data-out="anchor">none</dd>
+      <dt>Revision</dt><dd data-out="rev">0</dd>
+    </dl>
+    <button type="button" class="btn small" data-agent>Queue an agent request</button>
+    <p class="fineprint" role="status" data-out="note">An assistant asks to select Orbit. Queue it, change the list yourself, then apply it.</p>
+  </div>
+</div>
+<script src="../../scripts/list.ts"></script>

@@ -5,7 +5,10 @@
     "**/*"
   ],
   "exclude": [
-    "dist"
+    "dist",
+    "staging/dist",
+    ".staging",
+    "public"
   ],
   "compilerOptions": {
     "allowJs": true,

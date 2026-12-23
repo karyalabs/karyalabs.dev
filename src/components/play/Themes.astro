@@ -1,0 +1,19 @@
+---
+// One board of gpuicn components under two themes, with a divider to drag.
+import type { Shot } from "../../lib/data"
+import Icon from "../Icon.astro"
+const { shot, flight } = Astro.props as { shot?: Shot; flight?: string }
+const sizes = "(min-width: 1240px) 1176px, calc(100vw - 32px)"
+const set = (theme: string) => shot!.widths.map((w) => `/shots/${shot!.base}-${theme}${w === shot!.width ? "" : `-${w}`}.webp ${w}w`).join(", ")
+---
+{shot && (
+  <div class="held">
+  <div class="themes" data-themes data-stage="flat" data-stage-flight={flight} data-stage-sticky>
+    <img src={`/shots/${shot.base}-light.webp`} srcset={set("light")} sizes={sizes} width={shot.width} height={shot.height} alt={shot.alt} loading="lazy" decoding="async">
+    <img class="over" data-stage-over src={`/shots/${shot.base}-dark.webp`} srcset={set("dark")} sizes={sizes} width={shot.width} height={shot.height} alt="" loading="lazy" decoding="async">
+    <span class="seam" aria-hidden="true"><span><Icon name="swap" /></span></span>
+    <input type="range" min="0" max="100" value="50" aria-label="Compare the default light theme with a violet dark theme">
+  </div>
+  </div>
+)}
+<script src="../../scripts/themes.ts"></script>

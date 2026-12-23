@@ -1,0 +1,35 @@
+---
+// Matty's measured times against Mattermost Desktop, replayed at true speed.
+// The figures and their conditions are the ones on karyalabs.dev/matty/#speed.
+const rows = [
+  { what: "First window", ours: 133, theirs: 483 },
+  { what: "Switch channel", ours: 75, theirs: 117 },
+  { what: "Open a 3,000-reply thread", ours: 100, theirs: 300 },
+]
+const max = 483
+---
+<div class="race" data-race>
+  <div class="race-head">
+    <h3>Matty against Mattermost Desktop</h3>
+    <div class="race-go" hidden data-race-go>
+      <button type="button" class="btn small" data-slow="1">Run in real time</button>
+      <button type="button" class="btn small ghost" data-slow="10">10× slower</button>
+    </div>
+  </div>
+  <ul>
+    {rows.map((r) => (
+      <li>
+        <span class="what">{r.what}</span>
+        {[["Matty", r.ours, true], ["Desktop", r.theirs, false]].map(([who, ms, us]) => (
+          <span class:list={["lane", { us }]}>
+            <span class="who">{who}</span>
+            <span class="track"><span class="bar" data-ms={ms} style={`width:${(Number(ms) / max * 100).toFixed(1)}%`}></span></span>
+            <span class="ms"><span data-ms-label>{ms}</span> ms</span>
+          </span>
+        ))}
+      </li>
+    ))}
+  </ul>
+  <p class="fineprint">One run each on the same server. Matty 1.0.0-rc.7 ran on a Mac mini (M4), Mattermost Desktop 6.3.2 on a faster MacBook Pro (M4 Max). <a href="https://github.com/karyalabs/matty/tree/master/bench">Run the benchmark yourself</a></p>
+</div>
+<script src="../../scripts/race.ts"></script>

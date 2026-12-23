@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { loadProjects } from "../src/lib/registry.mjs";
 
 const dist = new URL("../dist/", import.meta.url).pathname;
-const need = ["index.html", "404.html", "demo/index.html", "demo/routes.json", "feed.xml", "sitemap.xml", "hub-sitemap.xml", "demo/sitemap.xml", "demo/robots.txt"];
+const need = ["index.html", "404.html", "demo/index.html", "demo/routes.json", "feed.xml", "sitemap.xml", "hub-sitemap.xml", "demo/sitemap.xml", "demo/robots.txt", "stage/1/stage.js"];
 for (const p of loadProjects()) need.push(`${p.slug}/index.html`);
 const missing = need.filter((f) => !existsSync(join(dist, f)));
 

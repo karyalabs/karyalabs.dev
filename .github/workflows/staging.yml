@@ -1,0 +1,102 @@
+name: Staging
+
+# A copy of karyalabs.dev, /matty/ and /gpuicn/ together on one workers.dev
+# address, to look at before anything is merged (staging/README.md). It
+# deploys for pull requests on a `claude/` branch or labelled `staging`, and
+# by hand. The live site's Workers and routes are never touched.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+    inputs:
+      matty_ref:
+        description: Matty branch or commit; empty means the branch named like this one, or master
+        type: string
+        default: ""
+      gpuicn_ref:
+        description: gpuicn branch or commit; empty means the branch named like this one, or main
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    # Never for a fork: its code would run beside the Cloudflare token.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      (startsWith(github.head_ref, 'claude/') || contains(github.event.pull_request.labels.*.name, 'staging')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+      HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+    steps:
+      - if: env.HAS_TOKEN != 'true' || env.CLOUDFLARE_ACCOUNT_ID == ''
+        run: |
+          echo "::error::The CLOUDFLARE_API_TOKEN secret or the CLOUDFLARE_ACCOUNT_ID variable is not available to this repository"
+          exit 1
+      - uses: actions/checkout@v4
+      - name: Pick the Matty and gpuicn branches
+        id: refs
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          MATTY: ${{ inputs.matty_ref }}
+          GPUICN: ${{ inputs.gpuicn_ref }}
+        run: |
+          pick() {
+            if [ -n "$2" ]; then echo "$2"
+            elif [ "$BRANCH" != main ] && git ls-remote --exit-code --heads "https://github.com/karyalabs/$1" "refs/heads/$BRANCH" >/dev/null; then echo "$BRANCH"
+            else echo "$3"; fi
+          }
+          {
+            echo "matty=$(pick matty "$MATTY" master)"
+            echo "gpuicn=$(pick gpuicn "$GPUICN" main)"
+          } | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: karyalabs/matty
+          ref: ${{ steps.refs.outputs.matty }}
+          path: .staging/matty
+          sparse-checkout: site
+      - uses: actions/checkout@v4
+        with:
+          repository: karyalabs/gpuicn
+          ref: ${{ steps.refs.outputs.gpuicn }}
+          path: .staging/gpuicn
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: command -v bun || npm install --global --no-fund --no-audit bun
+      - run: bun install --frozen-lockfile
+      - name: Build the three sites
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          bun run build
+          node .staging/matty/site/build.mjs
+          node staging/thumbs.mjs .staging/gpuicn
+          cd .staging/gpuicn/web
+          bun install --frozen-lockfile
+          bun run build
+      - run: node staging/build.mjs .staging/matty .staging/gpuicn
+      - name: Deploy
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -o pipefail
+          npx wrangler deploy --config staging/wrangler.jsonc | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -n 1)
+          test -n "$url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Staging: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Check the pages answer
+        run: node staging/check.mjs "${{ steps.deploy.outputs.url }}"

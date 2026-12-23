@@ -36,9 +36,11 @@ sitemap for the demo index.
 1. Add a `[[project]]` entry to `projects.toml`. The comment at the top lists
    every field, and the build fails with a message if one is wrong.
 2. Put its icon in `public/icons/`.
-3. Optionally, give it a screenshot (`shot`, a path in
-   [karyalabs/assets](https://github.com/karyalabs/assets)) or a specimen
-   (`src/specimens/<slug>/`).
+3. Optionally, give it a colour field, a headline, screenshots, measured
+   numbers and questions. Screenshots are files at a pinned commit of any
+   public Karya Labs repository.
+4. Optionally, give it something to try on the page: a component in
+   `src/components/play/` and a script in `src/scripts/`, named in `play`.
 
 That's all. Versions and dates come from the project's GitHub releases at
 build time. To give the project its own site later, deploy a Worker with the
@@ -66,14 +68,31 @@ bun run check     # type check
 bun run preview   # wrangler dev, on http://localhost:8787
 ```
 
-Without network access to GitHub, save the releases first and read local
-screenshots from a clone of karyalabs/assets:
+Without network access to GitHub, save the releases first and read the
+screenshots and icons from clones beside this one (at whatever they have
+checked out):
 
 ```sh
-node -e 'const {execSync}=require("child_process");const o={};for(const r of ["matty","gpuicn","gpui-icons"])o[r]=JSON.parse(execSync(`gh api repos/karyalabs/${r}/releases?per_page=30`));require("fs").writeFileSync("/tmp/releases.json",JSON.stringify(o))'
-node scripts/prebuild.mjs --releases /tmp/releases.json --assets ../assets
+node -e 'const {execSync}=require("child_process");const o={};for(const r of ["matty","bonsai","gpuicn","gpui-icons"])o[r]=JSON.parse(execSync(`gh api repos/karyalabs/${r}/releases?per_page=100`));require("fs").writeFileSync("/tmp/releases.json",JSON.stringify(o))'
+node scripts/prebuild.mjs --releases /tmp/releases.json --repos ..
 bunx astro build && node scripts/check-dist.mjs
 ```
+
+## How the pages are put together
+
+- The home page gives each project a chapter in its icon's colours: its
+  headline, main action, screenshot and the thing to try. A project page repeats that at full size, then answers the
+  usual questions and ends on the next project.
+- The 3D blocks that build each picture are the stage, in
+  [`src/stage/`](src/stage/README.md). `src/scripts/motion.ts` loads it from
+  `/stage/1/stage.js` once a page is idle; the Matty and gpuicn sites load the
+  same file. Every page is complete without it.
+- `/search.json` (built from the registry and releases) and `/icons.json`
+  (every icon in the gpui-icons release) feed the site search and the icon
+  finder. Both load on first use. `karyalabs.dev/gpui-icons/?q=arrow` opens
+  the finder with a search done.
+- The numbers in `src/components/play/Race.astro` are the ones on
+  <https://karyalabs.dev/matty/#speed>. Change both together.
 
 ## Deploy
 
@@ -87,10 +106,16 @@ organization variable `CLOUDFLARE_ACCOUNT_ID`. The token needs **Workers Scripts
 account and **Workers Routes: Edit** on the `karyalabs.dev` zone. Both hosts
 already have proxied DNS records for Matty's routes.
 
+## Staging
+
+Pull requests from a `claude/` branch or labelled `staging` get a copy of the
+hub, Matty and gpuicn on one address before anything is live: `staging/README.md`.
+
 ## Privacy
 
 No cookies, no analytics and no third-party requests. Fonts, icons and
 screenshots are served from this site; `scripts/check-dist.mjs` fails the
-build if a page loads anything from another host. The only script is
-`public/site.js` (copy buttons, and the address on the 404 page). The CSP in
-`worker.js` allows no inline scripts, so check-dist fails on one too.
+build if a page loads anything from another host. Scripts
+come from `src/scripts/`; everything readable is in the HTML without them. The
+CSP in `worker.js` allows no inline scripts (check-dist fails on one) and no
+HTML built from strings, so scripts create elements instead.

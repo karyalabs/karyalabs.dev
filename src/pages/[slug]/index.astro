@@ -1,103 +1,137 @@
 ---
 // The page at karyalabs.dev/<slug>/ for every project in the registry. A
 // project that serves its own site there covers this one (README.md).
-import { existsSync, readdirSync, readFileSync } from "node:fs"
-import { pathToFileURL } from "node:url"
 import Base from "../../layouts/Base.astro"
-import Install from "../../components/Install.astro"
+import Actions from "../../components/Actions.astro"
+import Art from "../../components/Art.astro"
+import Motion from "../../components/Motion.astro"
+import Icon from "../../components/Icon.astro"
+import Play from "../../components/Play.astro"
 import Shot from "../../components/Shot.astro"
-import { projects, bySlug, kindLabel, longDate, DEMO_HOST, type Project } from "../../lib/data"
+import { projects, bySlug, fieldStyle, flight, sparks, longDate, type Project } from "../../lib/data"
 
 export function getStaticPaths() {
   return projects.map((p) => ({ params: { slug: p.slug }, props: { p } }))
 }
 const { p } = Astro.props as { p: Project }
 
-const actions = [
-  ...(p.get ? [p.get] : []),
-  ...(p.demo ? [{ label: "Try the demo", href: `${DEMO_HOST}/${p.slug}/` }] : []),
-  ...p.links,
-  ...(p.releases.length ? [{ label: "Releases", href: `https://github.com/${p.repo}/releases` }] : []),
-]
-
-// A project with no screenshot can show a specimen (src/specimens/README.md).
-const specimenDir = new URL(`src/specimens/${p.slug}/`, pathToFileURL(`${process.cwd()}/`))
-const specimen = !p.hasShot && existsSync(specimenDir)
-  ? readdirSync(specimenDir).filter((f) => f.endsWith(".svg")).sort().map((f) => ({
-      name: f.replace(/\.svg$/, ""),
-      // The icon's own shapes; .specimen svg in site.css sets the stroke.
-      body: readFileSync(new URL(f, specimenDir), "utf8").replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, ""),
-    }))
-  : []
-
 const facts = [
-  ...(p.latest ? [{ label: "Latest", value: `${p.latest.version} · ${longDate(p.latest.date)}` }] : []),
+  ...(p.latest ? [{ label: "Latest", value: `${p.latest.version}, ${longDate(p.latest.date)}` }] : []),
   ...p.facts,
   ...(p.platforms.length ? [{ label: p.kind === "app" ? "Platforms" : "Targets", value: p.platforms.join(", ") }] : []),
   ...(p.language ? [{ label: "Language", value: p.language }] : []),
   ...(p.license ? [{ label: "License", value: p.license }] : []),
-  { label: "Source", value: `github.com/${p.repo}` },
 ]
-const builtWith = p.built_with.map(bySlug).filter(Boolean) as Project[]
-const usedBy = p.used_by.map(bySlug).filter(Boolean) as Project[]
+const related = [
+  ...p.built_with.map((s) => ({ q: bySlug(s)!, how: "Built with" })),
+  ...p.used_by.map((s) => ({ q: bySlug(s)!, how: "Used by" })),
+]
+// The first screenshot is already at the top of an app's page.
+const tour = p.shots.slice(1).filter((s) => s.title)
+const next = projects[(projects.indexOf(p) + 1) % projects.length]
+// An app shows its window first; a library is the thing to try.
+const lead = p.kind === "app" && p.shots[0]
+const play = { purge: ["Take a secret back out", "Someone committed .env. Purge it here to see what Bonsai does: a backup first, then every commit that held the file is rewritten."] }[p.play as string]
 const url = `https://karyalabs.dev/${p.slug}/`
 const title = `${p.name}: ${p.tagline.replace(/\.$/, "")}`
 ---
-<Base title={title} description={p.summary} url={url} social={p.social}>
-  <div class="wrap">
-    <div class="crumb"><a href="https://karyalabs.dev/">karyalabs.dev</a> / {p.slug}</div>
-    <div class="p-hero">
-      <div class="proj">
-        <span class="label"><span class:list={["dot", { open: p.status === "experimental" }]}></span>{kindLabel(p)}</span>
-        <div class="proj-top">
-          <img class="icon" src={`/icons/${p.icon}`} width="64" height="64" alt="">
-          <h1>{p.name}</h1>
+<Base title={title} description={p.summary} url={url} social={p.social} current={p.slug}>
+  <section class:list={["field", "p-hero", p.slug, { lead }]} style={fieldStyle(p)}>
+    <div class="wrap">
+      <div class="p-copy">
+        <p class="who"><img src={`/icons/${p.icon}`} width="56" height="56" alt="" style={`view-transition-name:icon-${p.slug}`}><span><b>{p.name}</b><small>{p.tagline}</small></span></p>
+        <h1 data-stage-clear>{p.headline ?? p.tagline}</h1>
+        <p class="lede">{p.summary}</p>
+        <Actions p={p} />
+        <Motion />
+      </div>
+      {p.play !== "icons" && <div class="solid p-solid" data-stage="solid" data-stage-tilt="-12 -26 3" data-stage-accents={p.slug === "kata" ? sparks : undefined} data-stage-flight={flight[p.slug]}><Art slug={p.slug} field /></div>}
+      {lead ? <Shot shot={p.shots[0]} class="window" flight={flight[p.slug]} sizes="(min-width: 1440px) 1376px, calc(100vw - 32px)" priority />
+        : <div class="p-play"><Play p={p} full /></div>}
+    </div>
+  </section>
+
+  {lead && p.play && (
+    <section class="section">
+      <div class="wrap try" data-stage-clear>
+        {play && <div class="try-copy"><h2>{play[0]}<span class="stop" aria-hidden="true"></span></h2><p>{play[1]}</p></div>}
+        <Play p={p} full />
+      </div>
+    </section>
+  )}
+
+  {tour.length > 1 && (
+    <section class="section">
+      <div class="wrap tour" data-stage-clear data-tour>
+        <h2>A look around<span class="stop" aria-hidden="true"></span></h2>
+        <div class="tabs" role="tablist" aria-label={`Parts of ${p.name}`}>
+          {tour.map((s) => <button type="button" role="tab" id={`tab-${s.id}`} aria-controls={`panel-${s.id}`}>{s.title}</button>)}
         </div>
-        <p class="tagline">{p.tagline}</p>
-        {p.install && <Install line={p.install} />}
-        <div class="links">{actions.map((a) => <a href={a.href}>{a.label}</a>)}</div>
+        {tour.map((s) => (
+          <div role="tabpanel" id={`panel-${s.id}`} aria-labelledby={`tab-${s.id}`}>
+            <p>{s.text}</p>
+            <Shot shot={s} sizes="(min-width: 1240px) 1176px, calc(100vw - 32px)" />
+          </div>
+        ))}
       </div>
-      {p.hasShot ? (
-        <Shot slug={p.slug} name={p.name} sizes="(min-width: 1152px) 528px, (min-width: 900px) 46vw, calc(100vw - 32px)" priority />
-      ) : specimen.length > 0 && (
-        <ul class="specimen" aria-label={`A sample of ${p.name}`}>
-          {specimen.map((s) => (
-            <li><svg viewBox="0 0 24 24" aria-hidden="true" set:html={s.body} /><span>{s.name}</span></li>
-          ))}
-        </ul>
-      )}
-    </div>
-    <div class="p-body">
+    </section>
+  )}
+
+  {p.numbers && (
+    <section class="section">
+      <div class="wrap" data-stage-clear>
+        <h2>Still quick with 100,000 commits<span class="stop" aria-hidden="true"></span></h2>
+        <dl class="numbers">{p.numbers.items.map((n) => <div><dd>{n.value}</dd><dt>{n.label}</dt></div>)}</dl>
+        <p class="fineprint">{p.numbers.note} {p.numbers.href && <a href={p.numbers.href}>See how it was measured</a>}</p>
+      </div>
+    </section>
+  )}
+
+  <section class="section">
+    <div class="wrap p-body" data-stage-clear>
       <div class="prose">
-        <h2>What it is</h2>
-        <p>{p.summary}</p>
-        {p.about.map((para) => <p>{para}</p>)}
-        {builtWith.length > 0 && (
-          <>
-            <h2 class="later">Built with</h2>
-            <div class="chips">{builtWith.map((q) => <a class="chip" href={`https://karyalabs.dev/${q.slug}/`}><img src={`/icons/${q.icon}`} width="20" height="20" alt="" />{q.name}</a>)}</div>
-          </>
-        )}
-        {usedBy.length > 0 && (
-          <>
-            <h2 class="later">Used by</h2>
-            <div class="chips">{usedBy.map((q) => <a class="chip" href={`https://karyalabs.dev/${q.slug}/`}><img src={`/icons/${q.icon}`} width="20" height="20" alt="" />{q.name}</a>)}</div>
-          </>
+        <h2>What it is<span class="stop" aria-hidden="true"></span></h2>
+        {p.about.length ? p.about.map((para) => <p>{para}</p>) : <p>{p.summary}</p>}
+        {related.length > 0 && (
+          <ul class="related">
+            {related.map(({ q, how }) => <li><a href={`https://karyalabs.dev/${q.slug}/`}><img src={`/icons/${q.icon}`} width="32" height="32" alt=""><span><small>{how}</small><b>{q.name}</b></span></a></li>)}
+          </ul>
         )}
       </div>
-      <div>
-        <dl class="facts">{facts.map((f) => <><dt>{f.label}</dt><dd>{f.value}</dd></>)}</dl>
-        {p.releases.length > 0 && (
-          <>
-            <h2 class="later">Recent releases</h2>
-            <ol class="rel short">
-              {p.releases.slice(0, 3).map((r) => (
-                <li><time datetime={r.date}>{r.date}</time><a class="v" href={r.url}>{r.version}</a><span class="s">{r.summary || "Release notes on GitHub."}</span></li>
-              ))}
-            </ol>
-          </>
-        )}
-      </div>
+      <dl class="facts">{facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}<div><dt>Source</dt><dd><a href={`https://github.com/${p.repo}`}>{p.repo}</a></dd></div></dl>
     </div>
-  </div>
+  </section>
+
+  {p.faq.length > 0 && (
+    <section class="section">
+      <div class="wrap faq-grid" data-stage-clear>
+        <h2>Questions<span class="stop" aria-hidden="true"></span></h2>
+        <div class="faq">{p.faq.map((f, i) => <details open={i === 0}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
+      </div>
+    </section>
+  )}
+
+  {p.releases.length > 0 && (
+    <section class="section">
+      <div class="wrap" data-stage-clear>
+        <div class="head">
+          <h2>What's new<span class="stop" aria-hidden="true"></span></h2>
+          <a class="more" href={`https://github.com/${p.repo}/releases`}>All releases</a>
+        </div>
+        <ol class="rel">
+          {p.releases.slice(0, 4).map((r) => (
+            <li><a href={r.url}><img src={`/icons/${p.icon}`} width="28" height="28" alt=""><b>{r.version}</b><span class="s">{r.summary}</span><time datetime={r.date}>{r.date}</time></a></li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )}
+
+  <a class:list={["field", "next", next.slug]} href={`https://karyalabs.dev/${next.slug}/`} style={fieldStyle(next)}>
+    <span class="wrap">
+      <span class="solid" data-stage="solid" data-stage-tilt="-12 24 0" data-stage-accents={["kata", "gpui-icons"].includes(next.slug) ? sparks : undefined} data-stage-flight={flight[next.slug]}><Art slug={next.slug} field /></span>
+      <span class="who"><img src={`/icons/${next.icon}`} width="40" height="40" alt="">Next: {next.name}</span>
+      <span class="next-title">{next.headline ?? next.tagline}<Icon name="arrow" /></span>
+    </span>
+  </a>
 </Base>

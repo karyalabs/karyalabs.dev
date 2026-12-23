@@ -1,23 +1,29 @@
 // Fetches what the pages need from outside the repository, before
 // `astro build`: each project's latest GitHub releases (src/generated/
-// releases.json) and its screenshots from karyalabs/assets (public/shots/,
-// 1200 px, with 480, 720 and 960 px copies for phones and narrow columns).
+// releases.json), its screenshots (public/shots/, with smaller copies for
+// phones and narrow columns) and gpui-icons' SVGs (public/icons.json).
 // The pages never call GitHub, so visitors make no third-party requests.
 //
 //   node scripts/prebuild.mjs                       fetch everything
 //   node scripts/prebuild.mjs --releases file.json  saved API answers,
 //                                                   { "<slug>": [release, ...] }
-//   node scripts/prebuild.mjs --assets ../assets    read a local assets clone
+//   node scripts/prebuild.mjs --repos ..            read screenshots and icons
+//                                                   from local clones, at
+//                                                   whatever they have checked out
 //
 // GITHUB_TOKEN raises the API limit. In CI (CI=true) a failed fetch fails
 // the build; locally it warns and the pages leave versions out.
-import { mkdirSync, writeFileSync, readFileSync, existsSync, copyFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, mkdtempSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import sharp from "sharp";
-import { loadProjects } from "../src/lib/registry.mjs";
+import { loadProjects, SOURCE } from "../src/lib/registry.mjs";
 
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 const strict = process.env.CI === "true";
+const repos = opt("--repos");
 const root = new URL("../", import.meta.url);
 const projects = loadProjects();
 
@@ -56,6 +62,7 @@ const shape = (list) => list
     url: r.html_url,
     prerelease: r.prerelease,
     summary: summarize(r.body ?? ""),
+    files: (r.assets ?? []).map((a) => ({ name: a.name, size: a.size })),
   }));
 
 async function fetchReleases() {
@@ -69,7 +76,7 @@ async function fetchReleases() {
   const out = {};
   for (const p of projects) {
     try {
-      const res = await fetch(`https://api.github.com/repos/${p.repo}/releases?per_page=30`, { headers });
+      const res = await fetch(`https://api.github.com/repos/${p.repo}/releases?per_page=100`, { headers });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       out[p.slug] = shape(await res.json());
     } catch (e) {
@@ -80,32 +87,81 @@ async function fetchReleases() {
   return out;
 }
 
+const WIDTHS = [480, 720, 960, 1440];
+
+async function source(spec) {
+  const [, repo, ref, path] = spec.match(SOURCE);
+  if (repos) return readFileSync(join(repos, repo.split("/")[1], path));
+  const res = await fetch(`https://raw.githubusercontent.com/${repo}/${ref}/${path}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
+// Writes public/shots/<slug>[-<id>]-<theme>[-<width>].webp and returns the
+// sizes for src/generated/shots.json. A project's first screenshot has no id
+// in its name: other READMEs link to /shots/<slug>-light.webp.
 async function fetchShots() {
-  const local = opt("--assets");
   const dir = new URL("public/shots/", root);
+  rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  for (const p of projects) {
-    if (!p.shot) continue;
-    for (const theme of ["light", "dark"]) {
-      const name = `${p.shot}-${theme}-1200.webp`;
-      const dest = new URL(`${p.slug}-${theme}.webp`, dir);
-      try {
-        if (local) {
-          const src = `${local}/${name}`;
-          if (!existsSync(src)) throw new Error(`${src} is missing`);
-          copyFileSync(src, dest);
-        } else {
-          const res = await fetch(`https://raw.githubusercontent.com/karyalabs/assets/main/${name}`);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          writeFileSync(dest, Buffer.from(await res.arrayBuffer()));
+  const out = {};
+  await Promise.all(projects.flatMap((p) => p.shots.map(async (shot, i) => {
+    const base = i === 0 ? p.slug : `${p.slug}-${shot.id}`;
+    const themes = shot.dark ? ["light", "dark"] : ["light"];
+    try {
+      const sizes = await Promise.all(themes.map(async (theme) => {
+        let image = sharp(await source(shot[theme]));
+        if (shot.crop) {
+          const [left, top, width, height] = shot.crop;
+          image = sharp(await image.extract({ left, top, width, height }).png().toBuffer());
         }
-        for (const w of [480, 720, 960]) {
-          await sharp(dest.pathname).resize(w).webp({ quality: 80 }).toFile(new URL(`${p.slug}-${theme}-${w}.webp`, dir).pathname);
-        }
-      } catch (e) {
-        fail(`screenshot ${name}: ${e.message}`);
-      }
+        const { width, height } = await image.metadata();
+        const full = Math.min(width, 2000);
+        const widths = [...WIDTHS.filter((w) => w < full), full];
+        await Promise.all(widths.map((w) => image.clone().resize(w).webp({ quality: 82 })
+          .toFile(new URL(`${base}-${theme}${w === full ? "" : `-${w}`}.webp`, dir).pathname)));
+        return { width: full, height: Math.round(height * full / width), widths };
+      }));
+      out[`${p.slug}/${shot.id}`] = { base, dark: themes.length === 2, ...sizes[0] };
+    } catch (e) {
+      fail(`screenshot ${p.slug}/${shot.id}: ${e.message}`);
     }
+  })));
+  return out;
+}
+
+// Every icon's name, search words and shapes, for the finder on the
+// gpui-icons page and in site search. From the release the page shows.
+async function fetchIcons(tag) {
+  let from = repos && join(repos, "gpui-icons");
+  let temp;
+  try {
+    if (!from) {
+      if (!tag) throw new Error("no release");
+      temp = mkdtempSync(join(tmpdir(), "gpui-icons-"));
+      const res = await fetch(`https://codeload.github.com/karyalabs/gpui-icons/tar.gz/refs/tags/${encodeURIComponent(tag)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      execFileSync("tar", ["-xz", "--strip-components=1", "-C", temp], { input: Buffer.from(await res.arrayBuffer()) });
+      from = temp;
+    }
+    const { icons } = JSON.parse(readFileSync(join(from, "RELEASE-MANIFEST.json"), "utf8"));
+    const have = new Set(readdirSync(join(from, "assets/lucide")));
+    const list = icons.map((icon) => {
+      const file = `${icon.canonical_name}.svg`;
+      if (!have.has(file)) throw new Error(`${file} is missing`);
+      const shapes = readFileSync(join(from, "assets/lucide", file), "utf8")
+        .replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "").replace(/\s*\n\s*/g, "").replace(/\s*\/>/g, "/>");
+      const words = [...icon.aliases.map((a) => a.name ?? a), ...icon.tags.filter((t) => !t.startsWith("$"))];
+      return [icon.canonical_name, icon.rust_name.replace("LucideIcon::", ""), words.join(" ").toLowerCase(), shapes];
+    });
+    writeFileSync(new URL("public/icons.json", root), JSON.stringify(list));
+    return list.length;
+  } catch (e) {
+    fail(`gpui-icons SVGs: ${e.message}`);
+    writeFileSync(new URL("public/icons.json", root), "[]");
+    return 0;
+  } finally {
+    if (temp) rmSync(temp, { recursive: true, force: true });
   }
 }
 
@@ -136,5 +192,7 @@ if (!opt("--releases") && releases["gpui-icons"]?.length) {
 }
 mkdirSync(new URL("src/generated/", root), { recursive: true });
 writeFileSync(new URL("src/generated/releases.json", root), JSON.stringify(releases, null, 2) + "\n");
-await fetchShots();
-console.log(`prebuild: ${projects.length} projects, ${Object.values(releases).flat().length} releases`);
+const shots = await fetchShots();
+writeFileSync(new URL("src/generated/shots.json", root), JSON.stringify(shots, null, 2) + "\n");
+const icons = await fetchIcons(releases["gpui-icons"]?.[0]?.tag);
+console.log(`prebuild: ${projects.length} projects, ${Object.values(releases).flat().length} releases, ${Object.keys(shots).length} screenshots, ${icons} icons`);

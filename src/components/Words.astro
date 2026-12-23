@@ -1,0 +1,7 @@
+---
+// A heading whose words rise into place as it scrolls in (site.css, .rise).
+// Without scroll-driven animations the words are simply there.
+const { text } = Astro.props as { text: string }
+const words = text.split(" ")
+---
+{words.map((w, i) => <Fragment><span class="rise"><span>{w}</span></span>{i < words.length - 1 && " "}</Fragment>)}

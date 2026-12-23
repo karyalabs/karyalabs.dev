@@ -12,9 +12,12 @@ const ROOT = pathToFileURL(`${process.cwd()}/`);
 // Paths the hub serves itself; a project can't take them as its slug.
 export const RESERVED = new Set([
   "about", "api", "assets", "brand", "demo", "feed.xml", "fonts", "icons",
-  "shots", "sitemap.xml", "robots.txt", "favicon.ico", "favicon.svg", "404",
+  "shots", "search.json", "icons.json", "sitemap.xml", "robots.txt", "favicon.ico", "favicon.svg", "404",
 ]);
 const KINDS = new Set(["app", "library"]);
+export const PLAYS = new Set(["race", "purge", "themes", "icons", "list"]);
+/** A file in a public Karya Labs repository: "owner/repo@ref:path". */
+export const SOURCE = /^(karyalabs\/[\w.-]+)@([\w.-]+):([\w./-]+\.(?:png|webp|jpg))$/;
 const STATUSES = new Set(["experimental", "beta", "stable", "archived"]);
 
 export function loadProjects() {
@@ -46,6 +49,18 @@ export function loadProjects() {
         errors.push(`${p.slug}: social needs positive dimensions and alt text`);
       }
     }
+    if (p.play && !PLAYS.has(p.play)) errors.push(`${p.slug}: play must be one of ${[...PLAYS].join(", ")}`);
+    if (p.field && ![p.field.bg, p.field.ink].every((c) => /^#[0-9a-f]{6}$/i.test(c ?? ""))) errors.push(`${p.slug}: field needs bg and ink as #rrggbb`);
+    const shotIds = new Set();
+    for (const s of p.shots ?? []) {
+      if (!/^[a-z0-9-]+$/.test(s.id ?? "") || shotIds.has(s.id)) errors.push(`${p.slug}: every shot needs its own id`);
+      shotIds.add(s.id);
+      if (!SOURCE.test(s.light ?? "") || (s.dark && !SOURCE.test(s.dark))) errors.push(`${p.slug}: shot ${s.id} needs light (and dark) as owner/repo@ref:path`);
+      if (!s.alt?.trim()) errors.push(`${p.slug}: shot ${s.id} needs alt text`);
+      if (s.crop && (s.crop.length !== 4 || !s.crop.every((n) => Number.isInteger(n) && n >= 0))) errors.push(`${p.slug}: shot ${s.id} crop must be [left, top, width, height]`);
+    }
+    if (p.numbers && (!p.numbers.items?.length || !p.numbers.note)) errors.push(`${p.slug}: numbers need items and a note on how they were measured`);
+    for (const f of p.faq ?? []) if (!f.q || !f.a) errors.push(`${p.slug}: every faq needs q and a`);
     if (p.demo && typeof p.demo.note !== "string") errors.push(`${p.slug}: demo needs a note`);
     if (p.demo?.redirect && !p.demo.redirect.startsWith("https://")) errors.push(`${p.slug}: demo.redirect must be an https URL`);
   }
@@ -56,7 +71,7 @@ export function loadProjects() {
   }
   if (errors.length) throw new Error(`projects.toml:\n  ${errors.join("\n  ")}`);
   return list.map((p) => ({
-    built_with: [], links: [], facts: [], about: [], platforms: [],
+    built_with: [], links: [], facts: [], about: [], platforms: [], shots: [], faq: [],
     ...p,
     used_by: list.filter((q) => (q.built_with ?? []).includes(p.slug)).map((q) => q.slug),
   }));

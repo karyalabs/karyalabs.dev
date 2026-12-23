@@ -1,5 +1,6 @@
 ---
 import "../styles/site.css"
+import Icon from "../components/Icon.astro"
 import Mark from "../components/Mark.astro"
 import { projects, type Project } from "../lib/data"
 
@@ -9,7 +10,8 @@ interface Props {
   /** The page's address, for canonical and Open Graph. */
   url: string
   social?: Project["social"]
-  current?: "home" | "demos"
+  /** "demos", or the slug of the project the page is about. */
+  current?: string
 }
 const { title, description, url, current, social } = Astro.props
 const HOME = "https://karyalabs.dev"
@@ -64,12 +66,23 @@ const image = social && new URL(social.image, HOME).href
       <Mark />
       <span aria-hidden="true">KARYA <i>LABS</i></span>
     </a>
-    <nav aria-label="Main">
-      <a href={`${HOME}/#projects`}>Projects</a>
+    <nav aria-label="Main" class="nav-links">
+      {projects.map((p) => <a href={`${HOME}/${p.slug}/`} aria-current={current === p.slug ? "page" : undefined}>{p.name}</a>)}
       <a href="https://demo.karyalabs.dev/" aria-current={current === "demos" ? "page" : undefined}>Demos</a>
-      <a href={`${HOME}/#releases`} class="opt">Releases</a>
-      <a href="https://github.com/karyalabs">GitHub</a>
     </nav>
+    <div class="nav-tools">
+      <button type="button" class="search-open" data-search-open hidden><Icon name="search" /><span>Search</span><kbd aria-hidden="true"><span data-mod>Ctrl</span> K</kbd></button>
+      <a class="nav-gh" href="https://github.com/karyalabs">GitHub</a>
+      <details class="menu">
+        <summary aria-label="Menu"><Icon name="menu" /></summary>
+        <nav aria-label="Main, small screens">
+          {projects.map((p) => <a href={`${HOME}/${p.slug}/`}><img src={`/icons/${p.icon}`} width="32" height="32" alt=""><span><b>{p.name}</b><small>{p.tagline.replace(/\.$/, "")}</small></span></a>)}
+          <a class="plain" href="https://demo.karyalabs.dev/">Demos</a>
+          <a class="plain" href={`${HOME}/#releases`}>Releases</a>
+          <a class="plain" href="https://github.com/karyalabs">GitHub</a>
+        </nav>
+      </details>
+    </div>
   </div>
 </header>
 <main id="main">
@@ -80,7 +93,7 @@ const image = social && new URL(social.image, HOME).href
     <div class="foot">
       <div>
         <Mark class="mark" />
-        <p><span lang="hi">कार्य</span> (kārya) means work: a task carried through to the end. The mark is a k and a full stop, the work and the point where it's done.</p>
+        <p>Open-source native apps and libraries. Free to use, MIT licensed, built in public.</p>
       </div>
       <div>
         <h2>Projects</h2>
@@ -96,9 +109,14 @@ const image = social && new URL(social.image, HOME).href
         </ul>
       </div>
     </div>
-    <div class="legal"><span>© {new Date().getFullYear()} Karya Labs · Made by Kumar Arya</span><span>No cookies. No analytics.</span></div>
+    <div class="legal"><span>© {new Date().getFullYear()} Karya Labs. Made by Kumar Arya</span><span>No cookies. No analytics.</span></div>
   </div>
 </footer>
-<script src="/site.js" defer></script>
+<dialog class="palette" data-search aria-label="Search Karya Labs">
+  <label><Icon name="search" /><span class="vh">Search</span><input type="text" role="combobox" aria-expanded="true" aria-controls="search-list" aria-autocomplete="list" placeholder="Search projects, guides, releases and icons" autocomplete="off" spellcheck="false"></label>
+  <ul id="search-list" role="listbox" aria-label="Results"></ul>
+  <p data-search-empty hidden></p>
+</dialog>
+<script src="../scripts/site.ts"></script>
 </body>
 </html>
