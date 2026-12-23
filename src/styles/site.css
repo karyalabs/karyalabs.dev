@@ -147,16 +147,13 @@ main .wrap, footer .wrap { position: relative; z-index: 2; }
 .held::after { content: ""; display: block; height: var(--stage-hold, 0); }
 .staged .held > [data-stage-sticky] { position: sticky; top: var(--stage-top); }
 @media print { .held::after { display: none; } .stage-canvas { display: none; } .staged [data-stage] > * { opacity: 1 !important; clip-path: none !important; } }
-.motion { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 36px; font-size: 14px; }
-.motion button { display: inline-flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 14px 0 8px; border: 0; border-radius: 99px; background: color-mix(in srgb, currentColor 12%, transparent); font-weight: 500; cursor: pointer; }
-.motion button:hover { background: color-mix(in srgb, currentColor 20%, transparent); }
-.motion button[hidden], .motion p[hidden] { display: none; }
-.motion i { width: 30px; height: 20px; border-radius: 99px; background: color-mix(in srgb, currentColor 45%, transparent); display: grid; align-items: center; padding: 3px; transition: background-color .2s; }
-.motion i::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); transition: translate .2s; }
-.motion [aria-pressed="true"] i { background: currentColor; }
-.motion [aria-pressed="true"] i::before { translate: 10px 0; background: var(--on, var(--paper)); background: Canvas; }
-.motion p { font-variant-numeric: tabular-nums; opacity: .8; min-width: 27em; }
-@media (max-width: 720px) { .motion p { display: none; } }
+.motion button { display: inline-flex; align-items: center; gap: 9px; min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font-size: 14px; cursor: pointer; }
+/* Its place is kept until it shows, and where it never does. */
+.motion button[hidden] { visibility: hidden; }
+.motion i { width: 28px; height: 18px; border-radius: 99px; background: color-mix(in srgb, currentColor 50%, transparent); display: grid; align-items: center; padding: 3px; transition: background-color .2s; }
+.motion i::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--paper); transition: translate .2s; }
+.motion button:hover i, .motion [aria-pressed="true"] i { background: currentColor; }
+.motion [aria-pressed="true"] i::before { translate: 10px 0; background: var(--field, var(--paper)); }
 
 /* Words that rise as a heading scrolls in: transforms only, so the browser
    runs them off the main thread. */
@@ -175,7 +172,7 @@ main .wrap, footer .wrap { position: relative; z-index: 2; }
 .hero > .wrap { min-height: min(100svh, 1100px); padding-block: 104px 24px; display: grid; grid-template-rows: 1fr auto auto; row-gap: clamp(24px, 4vh, 48px); }
 .hero h1 { align-self: center; font-size: clamp(52px, 9.2vw, 158px); letter-spacing: -.065em; line-height: .86; max-width: 6.2em; }
 .hero-solid { position: absolute; z-index: -1; right: 4%; top: 84px; width: min(43vw, 66vh, 700px); aspect-ratio: 1; }
-.hero-side { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px 48px; }
+.hero-side { display: flex; flex-wrap: wrap; align-items: end; gap: 20px 48px; }
 .lede { font-size: clamp(18px, 1.6vw, 22px); line-height: 1.45; color: var(--ink-2); max-width: 32em; }
 .jobs { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; border-top: 2px solid var(--ink); }
 .jobs h2 { font-size: 17px; letter-spacing: -.01em; font-weight: 500; padding: 18px 28px 0 0; }
