@@ -10,17 +10,18 @@ const wants = () => { try { return localStorage.getItem(KEY) !== "off" } catch {
 /** Blocks on their way from another page of ours, which don't wait. */
 const coming = () => { try { return !!sessionStorage.getItem("karya-blocks") } catch { return false } }
 const buttons = document.querySelectorAll<HTMLButtonElement>("[data-motion]")
-let running: { stop(): void } | undefined
+let running: { stop(into?: Element): void } | undefined
 
 const label = (on: boolean) => {
   for (const b of buttons) {
     b.hidden = false
-    b.setAttribute("aria-pressed", String(on))
+    b.setAttribute("aria-label", on ? "Pause motion" : "Play motion")
   }
 }
-const start = async () => {
+/** The blocks come out of the control they are paused with. Unasked, they do so only where that doesn't cross the words: at the top of a page with the logo beside them. */
+const start = async (pressed = false) => {
   try {
-    running = (await import(/* @vite-ignore */ STAGE) as typeof import("../stage/index")).start()
+    running = (await import(/* @vite-ignore */ STAGE) as typeof import("../stage/index")).start(pressed || (scrollY < innerHeight && innerWidth >= 960) ? buttons[0] : undefined)
   } catch { /* The page is complete without it. */ }
   label(!!running)
 }
@@ -36,8 +37,8 @@ if (able) {
   for (const b of buttons) b.addEventListener("click", () => {
     const on = !running
     try { localStorage.setItem(KEY, on ? "on" : "off") } catch {}
-    if (on) start()
-    else { running!.stop(); running = undefined; label(false) }
+    if (on) { label(true); start(true) }
+    else { running!.stop(b); running = undefined; label(false) }
   })
 }
 

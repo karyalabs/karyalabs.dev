@@ -53,10 +53,18 @@ old file kept until both sites have moved.
 
 ## On a page
 
-The script exports `start()`, which returns `{ stop() }`. Pages import it after
+The script exports `start(from?)`, which returns `{ stop(into?) }`. Pages import it after
 load, when idle, and only with motion allowed, WebGPU or WebGL 2, no data saving
-and the visitor's own switch on (`src/scripts/motion.ts`). Without it, everything shows
+and the visitor's own choice of motion (`src/scripts/motion.ts`). Without it, everything shows
 as ordinary HTML.
+
+`from` and `into` are the control in the header: one block, tilted like the logo, with
+a pause sign (`[data-motion]`, `.motion` in the page's CSS, the same on all three sites).
+Pressing it sends every block on the page into it, and it lies down flat like the mark's
+full stop; pressing it again lets them out. A second press on the way takes them from
+where they are. On loading a page they come out of it only at the top of a wide screen,
+where that doesn't cross the words. The control stays in one place, and nothing about it
+moves unless it is pointed at or pressed.
 
 | Attribute | Meaning |
 | --- | --- |
