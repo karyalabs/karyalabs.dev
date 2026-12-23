@@ -34,7 +34,7 @@ export const run = async () => {
   for (let n = 0; n < 60; n++) {
     const flat = (k: number) => (n >> k) % 2 === 1
     const side = (slot: number, flat: boolean, odd: boolean): any => ({ x: 100 - slot * 90, y: 300 - slot * 700, wide: 600, tall: flat ? 400 : 600, turn: flat ? [0, 0, 0, 1] : quat(), slot, before: slot + 1, morph: n % 5 ? 1 : Math.random(), flat, odd, grow: n % 7 ? 1 : Math.random(), strands: n % 4 ? [[1, 0, 0], [0, 1, 0], [0, 0, 1]] : [] })
-    const f: Frame = { W: 1440, H: 900, top: n * 60, far: 1950, t: n % 6 ? n / 60 : 0, dt: .016, opening: n % 3 ? 1 : Math.random(), carried: n % 3 === 0, hand: { x: 700, y: 400, reach: n % 2 ? 180 : 0, push: n % 9 ? 0 : 1 }, thread: { radius: 36, pitch: 240, bend: 560 }, tall: 1080, shift: 0, shade: .16, a: side(0, flat(0), flat(2)), b: side(2, flat(1), !flat(2)) }
+    const f: Frame = { W: 1440, H: 900, top: n * 60, far: 1950, t: n % 6 ? n / 60 : 0, dt: .016, opening: n % 3 ? 1 : Math.random(), carried: n % 3 === 0, hand: { x: 700, y: 400, reach: n % 2 ? 180 : 0, push: n % 9 ? 0 : 1 }, thread: { radius: 36, pitch: 240, bend: 560 }, tall: 1080, shift: 0, shade: .16, span: n % 4 ? { up: .1, go: .3, come: .35, down: .15 } : { up: 0, go: .5, come: .5, down: 0 }, a: side(0, flat(0), flat(2)), b: side(2, flat(1), !flat(2)) }
     pose(f, store, cpu); engine.draw(f)
     const d = engine.device, out = d.createBuffer({ size: cpu.byteLength, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST }), e = d.createCommandEncoder()
     e.copyBufferToBuffer(engine.poses, 0, out, 0, cpu.byteLength); d.queue.submit([e.finish()])

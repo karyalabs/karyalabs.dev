@@ -142,7 +142,11 @@ main .wrap, footer .wrap { position: relative; z-index: 2; }
    frame marks the place meanwhile. */
 .staged [data-stage="flat"] { --shown: 1; background: rgb(140 140 150 / calc(.1 * (1 - var(--shown)))); border-color: rgb(140 140 150 / calc(.45 * (1 - var(--shown)))); box-shadow: 0 40px 90px -30px rgb(0 0 0 / calc(.55 * var(--shown))); }
 .staged [data-stage="flat"] > * { clip-path: inset(-24px -24px calc(100% * (1 - var(--shown)) - 24px * max(0, var(--shown) * 50 - 49)) -24px); }
-@media print { .stage-canvas { display: none; } .staged [data-stage] > * { opacity: 1 !important; clip-path: none !important; } }
+/* It is held in the middle of the screen while they work: its frame is longer
+   than it is by --stage-hold, which the stage sets with --stage-top. */
+.held::after { content: ""; display: block; height: var(--stage-hold, 0); }
+.staged .held > [data-stage-sticky] { position: sticky; top: var(--stage-top); }
+@media print { .held::after { display: none; } .stage-canvas { display: none; } .staged [data-stage] > * { opacity: 1 !important; clip-path: none !important; } }
 .motion { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 36px; font-size: 14px; }
 .motion button { display: inline-flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 14px 0 8px; border: 0; border-radius: 99px; background: color-mix(in srgb, currentColor 12%, transparent); font-weight: 500; cursor: pointer; }
 .motion button:hover { background: color-mix(in srgb, currentColor 20%, transparent); }
@@ -228,8 +232,9 @@ a.who:hover { text-decoration: underline; }
 @media (min-width: 900px) {
   .ch-head { align-content: center; min-height: min(78svh, 860px); }
 }
-.window { margin-top: clamp(40px, 6vw, 96px); }
-.window img { aspect-ratio: 16 / 10; object-fit: cover; object-position: left top; }
+.window, .window-held { margin-top: clamp(40px, 6vw, 96px); }
+.window-held > .window { margin-top: 0; }
+.window img { aspect-ratio: 16 / 10; max-height: calc(100svh - 124px); object-fit: cover; object-position: left top; }
 .shot { margin-inline: 0; border-radius: 18px; overflow: hidden; background: var(--well); border: 1px solid var(--rule-strong); }
 .shot picture { display: block; }
 .shot img { width: 100%; }
@@ -237,7 +242,7 @@ a.who:hover { text-decoration: underline; }
 .ch-play { position: relative; margin-top: clamp(40px, 6vw, 96px); }
 @media (min-width: 900px) {
   /* The thing to try leans over the corner of the window it belongs to. */
-  .window + .ch-play { width: min(600px, 50%); margin: -190px -14px 0 auto; }
+  .window-held + .ch-play { width: min(600px, 50%); margin: -190px -14px 0 auto; }
   .kata .ch-play { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(40px, 6vw, 96px); align-items: center; }
 }
 .kata .ch-play .solid { aspect-ratio: 1; width: min(100%, 520px); margin-inline: auto; }
@@ -253,9 +258,9 @@ a.who:hover { text-decoration: underline; }
   .staged .ch-art { display: none; }
 }
 /* On the window's corner the card takes the other theme, to stand clear of it. */
-.window + .ch-play > * { --card: #17171b; --ink: #fafaf9; --ink-2: #b9b9bf; --stone: #96969c; --paper: #111114; --rule: #2a2a30; --rule-strong: #44444c; --well: #222227; --bad: #ff9d94; --good: #6fd6a0; }
-@media (prefers-color-scheme: dark) { .window + .ch-play > * { --card: #ffffff; --ink: #111114; --ink-2: #4a4a50; --stone: #66666c; --paper: #fafaf9; --rule: #e4e4e1; --rule-strong: #cfcfcb; --well: #f1f1ef; --bad: #b3261e; --good: #0f7a45; } }
-@media (max-width: 899px) { .window img { aspect-ratio: 1; } .window + .ch-play { margin-top: 16px; } .kata .ch-play .solid { width: 64vw; margin-bottom: 24px; } }
+.window-held + .ch-play > * { --card: #17171b; --ink: #fafaf9; --ink-2: #b9b9bf; --stone: #96969c; --paper: #111114; --rule: #2a2a30; --rule-strong: #44444c; --well: #222227; --bad: #ff9d94; --good: #6fd6a0; }
+@media (prefers-color-scheme: dark) { .window-held + .ch-play > * { --card: #ffffff; --ink: #111114; --ink-2: #4a4a50; --stone: #66666c; --paper: #fafaf9; --rule: #e4e4e1; --rule-strong: #cfcfcb; --well: #f1f1ef; --bad: #b3261e; --good: #0f7a45; } }
+@media (max-width: 899px) { .window img { aspect-ratio: 1; } .window-held + .ch-play { margin-top: 16px; } .kata .ch-play .solid { width: 64vw; margin-bottom: 24px; } }
 
 /* Cards that hold something to try */
 .race, .purge, .sel { background: var(--card); color: var(--ink); border-radius: 18px; box-shadow: 0 0 0 1px rgb(17 17 20 / .08), 0 34px 80px -24px rgb(0 0 0 / .5); }
@@ -300,6 +305,7 @@ a.who:hover { text-decoration: underline; }
 .themes { --x: 50%; position: relative; border-radius: 18px; overflow: hidden; border: 1px solid rgb(17 17 20 / .35); box-shadow: 0 30px 70px -24px rgb(0 0 0 / .5); touch-action: pan-y; }
 .themes img { width: 100%; aspect-ratio: 1238 / 590; object-fit: cover; }
 .themes .over { position: absolute; inset: 0; height: 100%; clip-path: inset(0 0 0 var(--x)); }
+.staged .themes .over { clip-path: inset(0 0 calc(100% * (1 - var(--shown))) var(--x)); }
 .seam { position: absolute; top: 0; bottom: 0; left: var(--x); width: 3px; margin-left: -1.5px; background: #111114; box-shadow: 0 0 0 1px #f4efe6; }
 .seam span { position: absolute; top: 50%; left: 50%; translate: -50% -50%; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #111114; color: #f4efe6; border: 2px solid #f4efe6; }
 .themes input { position: absolute; inset: 0; width: calc(100% + 48px); height: 100%; margin: 0 -24px; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
@@ -486,6 +492,7 @@ a.who:hover { text-decoration: underline; }
 .demos .field .wrap { padding-block: 24px clamp(48px, 6vw, 96px); }
 @media (min-width: 900px) { .demos .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
 .demo-copy { display: grid; gap: 20px; justify-items: start; }
+@media (min-width: 900px) { .staged .demo-copy { position: sticky; top: var(--stage-top); align-self: start; } }
 .demos h2 { font-size: clamp(26px, 3.2vw, 46px); line-height: 1.06; letter-spacing: -.04em; text-wrap: pretty; }
 .note { color: var(--ink-2); padding-block: 32px; }
 

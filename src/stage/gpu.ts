@@ -1,13 +1,13 @@
-// The WebGPU engine. The page sends 320 bytes a frame: where it is scrolled to
+// The WebGPU engine. The page sends 336 bytes a frame: where it is scrolled to
 // and which two stops the blocks are between. A compute shader works out all
 // 1,024 poses on the graphics chip, and two draws read them from there.
 import { box, FLOOR, LIGHT, type Make } from "./engine"
-import { BIN, hash, POSE, SPREAD, type Frame, type Side } from "./pose"
+import { BIN, hash, POSE, type Frame, type Side } from "./pose"
 import { COUNT, STRIDE } from "./shapes"
 
 const structs = /* wgsl */ `
 struct Side { place: vec4f, turn: vec4f, slot: u32, before: u32, morph: f32, grow: f32, flat: f32, odd: f32, strands: f32, pad: f32, colours: array<vec4f, 3> }
-struct Frame { view: vec4f, time: vec4f, hand: vec4f, thread: vec4f, canvas: vec4f, light: vec4f, a: Side, b: Side }
+struct Frame { view: vec4f, time: vec4f, hand: vec4f, thread: vec4f, canvas: vec4f, light: vec4f, span: vec4f, a: Side, b: Side }
 struct Pose { at: vec4f, size: vec4f, turn: vec4f, colour: vec4f }
 @group(0) @binding(0) var<uniform> f: Frame;
 fn rotate(q: vec4f, v: vec3f) -> vec3f { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
@@ -22,9 +22,8 @@ const compute = /* wgsl */ `${structs}
 @group(0) @binding(5) var<storage, read_write> lift: array<vec2f>;
 @group(0) @binding(6) var<storage, read_write> poses: array<Pose>;
 const PI = 3.14159265;
-const SPREAD = ${SPREAD};
 struct Block { at: vec3f, size: vec3f, colour: vec3f }
-fn range(x: f32, a: f32, b: f32) -> f32 { return smoothstep(a, b, x); }
+fn range(x: f32, a: f32, b: f32) -> f32 { let k = saturate((x - a) / max(b - a, 1e-6)); return k * k * (3.0 - 2.0 * k); }
 fn blend(a: vec4f, b: vec4f, k: f32) -> vec4f { return normalize(a * (1.0 - k) + b * select(k, -k, dot(a, b) < 0.0)); }
 fn stored(slot: u32, i: u32) -> Block {
   let k = (slot * ${COUNT}u + i) * ${STRIDE}u;
@@ -65,10 +64,12 @@ fn middle(y: f32) -> f32 { let l = lane(y); return l.x + (l.y - l.x) * (0.5 + 0.
     let left = p;
     var to = standing(f.b, i);
     let row = f32(i) / ${COUNT}.0;
-    let along = t * (1.0 + SPREAD) - mix(1.0 - row, row, f.a.odd) * SPREAD;
-    let k = saturate(along);
-    if (f.a.flat > 0.0) { let up = range(along, 0.0, 0.1); p.size.z *= up; p.at.z = p.size.z / 2.0; lit = up; }
-    let down = range(along, 0.9, 1.0) * f.b.flat;
+    let lead = mix(1.0 - row, row, f.a.odd);
+    let out = f.span.x + lead * f.span.y;
+    let home = 1.0 - f.span.w - (1.0 - lead) * f.span.z;
+    let k = saturate((t - out) / (home - out));
+    if (f.a.flat > 0.0) { let up = range(t, out - f.span.x, out); p.size.z *= up; p.at.z = p.size.z / 2.0; lit = up; }
+    let down = range(t, home + f.span.w * 0.3, home + f.span.w) * f.b.flat;
     if (f.b.flat > 0.0) { to.size.z *= 1.0 - down; to.at.z = to.size.z / 2.0; }
     let m = range(k, 0.3, 0.7);
     c = range(k, 0.0, 0.2) * range(1.0 - k, 0.0, 0.2);
@@ -83,7 +84,7 @@ fn middle(y: f32) -> f32 { let l = lane(y); return l.x + (l.y - l.x) * (0.5 + 0.
     let on = vec3f((middle(page) - W / 2.0) / near + R * sin(phase) + R * 0.27 * cos(twist), ty, 60.0 + R * 0.6 * sin(phase * 2.0) + R * 0.27 * sin(twist));
     let slope = (middle(page + 12.0) - middle(page - 12.0)) / 24.0 + R * cos(phase) * turn;
     let bead = max(3.0, R * 0.36);
-    let long = clamp(abs(to.at.y - left.at.y) * (12.0 / ${COUNT}.0) * SPREAD * 1.1 * length(vec2f(1.0, slope)), bead, bead * 4.5);
+    let long = clamp(abs(to.at.y - left.at.y) * (12.0 / ${COUNT}.0) * mix(f.span.y, f.span.z, k) / (home - out) * length(vec2f(1.0, slope)), bead, bead * 4.5);
     p.at = mix(mix(p.at, to.at, m), on, c);
     p.size = mix(mix(p.size, to.size, m), vec3f(bead, long, bead), c);
     p.colour = mix(p.colour, to.colour, m);
@@ -152,7 +153,7 @@ fn corner(i: u32, at: vec3f, normal: vec3f, shadow: bool) -> Out {
   return vec4f(0.0, 0.0, 0.02 * a, a);
 }`
 
-const FLOATS = 80, SAMPLES = 4
+const FLOATS = 84, SAMPLES = 4
 // Browsers that know it keep the drawing's scratch memory on the chip.
 const SCRATCH = "TRANSIENT_ATTACHMENT" in GPUTextureUsage ? (GPUTextureUsage.TRANSIENT_ATTACHMENT as number) : 0
 
@@ -249,9 +250,9 @@ export const webgpu = (any: boolean): Make => async (store, slots) => {
     draw(f: Frame) {
       words.set([
         f.W, f.H, f.top, f.far, f.t, f.dt, f.opening, +f.carried, f.hand.x, f.hand.y, f.hand.reach, f.hand.push,
-        f.thread.radius, f.thread.pitch, f.thread.bend, 0, f.tall, f.shift, f.shade, store.lane.length / 2, ...LIGHT, 0,
+        f.thread.radius, f.thread.pitch, f.thread.bend, 0, f.tall, f.shift, f.shade, store.lane.length / 2, ...LIGHT, 0, f.span.up, f.span.go, f.span.come, f.span.down,
       ])
-      side(f.a, 24); side(f.b, 52)
+      side(f.a, 28); side(f.b, 56)
       device.queue.writeBuffer(frame, 0, words)
       const work = device.createCommandEncoder()
       const move = work.beginComputePass()

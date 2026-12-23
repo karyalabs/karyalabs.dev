@@ -6,8 +6,6 @@ import { COUNT, STRIDE } from "./shapes"
 
 /** Numbers kept for each block: x y z lit, w h d 0, quaternion, r g b 0. */
 export const POSE = 16
-/** How far the first block to leave is ahead of the last, in flights. */
-export const SPREAD = 1.15
 
 export type Quat = [number, number, number, number]
 export type Rgb = [number, number, number]
@@ -27,6 +25,9 @@ export type Side = {
   strands: Rgb[]
 }
 
+/** How the way between two stops is shared out, in parts of it: a tile stands up, all leave one by one, all land one by one, a tile sinks in. */
+export type Span = { up: number; go: number; come: number; down: number }
+
 export type Frame = {
   W: number; H: number; top: number; far: number
   /** 0 on stop a, 1 on stop b. */
@@ -36,6 +37,7 @@ export type Frame = {
   thread: { radius: number; pitch: number; bend: number }
   /** The canvas: its height, and how far its middle is above the screen's. */
   tall: number; shift: number; shade: number
+  span: Span
   a: Side; b: Side
 }
 
@@ -53,7 +55,7 @@ export type Store = {
 export const BIN = 16
 export const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x)
 export const smooth = (x: number) => x * x * (3 - 2 * x)
-export const range = (x: number, a: number, b: number) => smooth(clamp((x - a) / (b - a)))
+export const range = (x: number, a: number, b: number) => smooth(clamp((x - a) / Math.max(b - a, 1e-6)))
 export const mix = (a: number, b: number, k: number) => a + (b - a) * k
 
 export const hash = new Float32Array(COUNT * 4)
@@ -94,7 +96,7 @@ const standing = (s: Side, shapes: Store["shapes"], i: number, to: Float32Array)
 
 const A = new Float32Array(9), B = new Float32Array(9)
 export function pose(f: Frame, store: Store, to: Float32Array) {
-  const { a, b, t, W, H, top, dt, thread } = f
+  const { a, b, t, W, H, top, dt, thread, span } = f
   const bins = store.lane.length / 2
   const lane = (y: number, side: number) => {
     const at = clamp(y / BIN, 0, bins - 1.001), i = Math.floor(at)
@@ -111,10 +113,12 @@ export function pose(f: Frame, store: Store, to: Float32Array) {
     if (t > 0) {
       standing(b, store.shapes, i, B)
       const lead = a.odd ? i / COUNT : 1 - i / COUNT
-      const along = t * (1 + SPREAD) - lead * SPREAD, k = clamp(along)
-      // A picture's blocks stand up just as they leave, and lie down as they land.
-      if (a.flat) { const up = range(along, 0, 0.1); d *= up; z = A[5] * up / 2; lit = up }
-      if (b.flat) { const up = 1 - range(along, 0.9, 1); B[5] *= up; B[2] = B[5] / 2 }
+      const out = span.up + lead * span.go, home = 1 - span.down - (1 - lead) * span.come
+      const k = clamp((t - out) / (home - out))
+      // A picture's blocks stand up before they leave, and sink in after they land.
+      if (a.flat) { const up = range(t, out - span.up, out); d *= up; z = A[5] * up / 2; lit = up }
+      const down = b.flat ? range(t, home + span.down * 0.3, home + span.down) : 0
+      if (b.flat) { B[5] *= 1 - down; B[2] = B[5] / 2 }
       const m = range(k, 0.3, 0.7)
       c = smooth(clamp(k / 0.2)) * smooth(clamp((1 - k) / 0.2))
       // On the thread: three strands of four fibres, plaited, fixed to the page.
@@ -126,7 +130,7 @@ export function pose(f: Frame, store: Store, to: Float32Array) {
       const tx = (middle(page) - W / 2) / near + R * Math.sin(phase) + R * 0.27 * Math.cos(twist)
       const tz = 60 + R * 0.6 * Math.sin(phase * 2) + R * 0.27 * Math.sin(twist)
       const slope = (middle(page + 12) - middle(page - 12)) / 24 + R * Math.cos(phase) * turn
-      const bead = Math.max(3, R * 0.36), long = clamp(Math.abs(B[1] - A[1]) * (12 / COUNT) * SPREAD * 1.1 * Math.sqrt(1 + slope * slope), bead, bead * 4.5)
+      const bead = Math.max(3, R * 0.36), long = clamp(Math.abs(B[1] - A[1]) * (12 / COUNT) * mix(span.go, span.come, k) / (home - out) * Math.sqrt(1 + slope * slope), bead, bead * 4.5)
       x = mix(mix(x, B[0], m), tx, c); y = mix(mix(y, B[1], m), ty, c); z = mix(mix(z, B[2], m), tz, c)
       w = mix(mix(w, B[3], m), bead, c); h = mix(mix(h, B[4], m), long, c); d = mix(mix(d, B[5], m), bead, c)
       r = mix(r, B[6], m); g = mix(g, B[7], m); l = mix(l, B[8], m)
@@ -134,7 +138,7 @@ export function pose(f: Frame, store: Store, to: Float32Array) {
         const to = b.strands[strand], from = a.strands[strand] ?? to, n = range(k, 0.35, 0.65)
         r = mix(r, mix(from[0], to[0], n), c); g = mix(g, mix(from[1], to[1], n), c); l = mix(l, mix(from[2], to[2], n), c)
       }
-      lit = Math.max(mix(lit, b.flat ? 1 - range(along, 0.9, 1) : 1, m), c)
+      lit = Math.max(mix(lit, 1 - down, m), c)
       blend(a.turn, b.turn, m, q)
       const half = Math.atan(slope) / 2
       lean[2] = Math.sin(half); lean[3] = Math.cos(half)

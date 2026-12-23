@@ -6,11 +6,15 @@ import type { Shot } from "../lib/data"
 // `flight` makes it a stop for the blocks (src/stage/): they assemble it.
 interface Props { shot: Shot; sizes: string; priority?: boolean; class?: string; flight?: string }
 const { shot, sizes, priority = false, class: cls, flight } = Astro.props
+// Its frame grows while the stage runs, so that it is held on screen.
+const Held = flight ? "div" : Fragment
+const held = flight ? { class: `held ${cls ? `${cls}-held` : ""}`.trim() } : {}
 const src = (theme: string) => `/shots/${shot.base}-${theme}.webp`
 const set = (theme: string) => shot.widths
   .map((w) => `/shots/${shot.base}-${theme}${w === shot.width ? "" : `-${w}`}.webp ${w}w`).join(", ")
 ---
-<figure class:list={["shot", cls]} data-stage={flight && "flat"} data-stage-flight={flight}>
+<Held {...held}>
+<figure class:list={["shot", cls]} data-stage={flight && "flat"} data-stage-flight={flight} data-stage-sticky={flight && ""}>
   <picture>
     {shot.dark && <source media="(prefers-color-scheme: dark)" srcset={set("dark")} sizes={sizes}>}
     <img
@@ -26,3 +30,4 @@ const set = (theme: string) => shot.widths
     >
   </picture>
 </figure>
+</Held>

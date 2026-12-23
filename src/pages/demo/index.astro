@@ -26,7 +26,7 @@ const without = projects.filter((p) => !p.demo)
     {demos.map((p) => (
       <li class:list={["field", p.slug]} style={`${groundFrom(p, demos)};${fieldStyle(p) ?? ""}`}>
         <div class="wrap">
-          <div class="demo-copy">
+          <div class="demo-copy" data-stage-sticky>
             <p class="who"><img src={`/icons/${p.icon}`} width="40" height="40" alt="">{p.name}</p>
             <h2 data-stage-clear>{p.demo!.note}</h2>
             <div class="actions">

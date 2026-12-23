@@ -68,9 +68,10 @@ export const edges = (shape: Shape, odd: boolean): Float32Array => {
 /**
  * Cuts a picture into COUNT rectangles along its own edges: it keeps splitting
  * the rectangle where a cut removes the most colour variance, so an app
- * window falls apart into its sidebar, rows and buttons.
+ * window falls apart into its sidebar, rows and buttons. `over` is a picture of
+ * the same size that covers it from some way across, from 0 to 1.
  */
-export async function fromPicture(img: HTMLImageElement): Promise<Shape> {
+export async function fromPicture(img: HTMLImageElement, over?: { img: HTMLImageElement; from: number }): Promise<Shape> {
   const pause = breather()
   const ratio = (img.clientHeight || img.naturalHeight) / (img.clientWidth || img.naturalWidth)
   const w = 288, h = Math.max(8, Math.round(w * ratio))
@@ -81,6 +82,12 @@ export async function fromPicture(img: HTMLImageElement): Promise<Shape> {
   const top = getComputedStyle(img).objectPosition.endsWith(" 0%") ? 0 : (h - img.naturalHeight * scale) / 2
   ctx.imageSmoothingQuality = "high"
   ctx.drawImage(img, left, top, img.naturalWidth * scale, img.naturalHeight * scale)
+  if (over) {
+    ctx.beginPath()
+    ctx.rect(over.from * w, 0, w, h)
+    ctx.clip()
+    ctx.drawImage(over.img, left, top, img.naturalWidth * scale, img.naturalHeight * scale)
+  }
   const px = ctx.getImageData(0, 0, w, h).data
 
   // Summed-area tables of r, g, b and their squares, for O(1) sums.

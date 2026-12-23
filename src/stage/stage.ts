@@ -8,6 +8,9 @@
 //   data-stage="flat"   a picture the blocks knit from the top and unravel from
 //                       the bottom. The real picture shows down to that edge.
 //
+// A picture is held in the middle of the screen for a while (data-stage-sticky),
+// so all of its knitting and unravelling happens where a reader is looking.
+//
 // What is on screen depends on the scroll position and nothing else: there is
 // one set of blocks, so a thing is whole while they are there and gone while
 // they are away, and scrolling back plays the same flight in reverse.
@@ -17,26 +20,33 @@
 import type { Engine } from "./engine"
 import { webgl } from "./gl"
 import { webgpu } from "./gpu"
-import { BIN, clamp, hash, mix, pose, POSE, SPREAD, turned, type Frame, type Quat, type Rgb, type Side, type Store } from "./pose"
+import { BIN, clamp, hash, mix, pose, POSE, turned, type Frame, type Quat, type Rgb, type Side, type Span, type Store } from "./pose"
 import { bars, COUNT, edges, fromPicture, fromSilhouette, knit, plates, STRIDE, type Shape } from "./shapes"
+
+/** A sticky element, where its track starts on the page, how far it can travel, and how far it has. */
+type Rail = { el: Element; top: number; hold: number; at: number }
 
 type Station = {
   el: HTMLElement
   flat: boolean; odd: boolean
   /** Box in the page, in CSS pixels. */
   x: number; y: number; w: number; h: number
+  /** Its top before anything holds it. */
+  first: number
   shape?: Shape
   /** For a flat, how far down it is whole for each number of blocks in place. */
   whole?: Float32Array
   /** How far a solid is through changing into another shape. */
   morph: number
   rest: Quat
-  /** Scroll positions where the blocks have arrived here, and start to leave. */
-  land: number; leave: number
+  /** Scroll positions: the first block lands, all is whole, the first block stirs, the last has left. */
+  start: number; land: number; leave: number; gone: number
+  /** The timing of the way from here to the next. */
+  span: Span
   /** How much of a flat's real picture shows, and whether the keyboard is in it. */
   shown: number; held: boolean
-  /** Top and bottom of what a sticky station travels along. */
-  rail?: number[]
+  /** What holds it on the screen, if something does. */
+  rail?: Rail
   /** Width over height of what a solid shows. */
   aspect: number
   strands: Rgb[]
@@ -44,6 +54,8 @@ type Station = {
 }
 
 const FOV = 26
+/** Room for the navigation, how long a picture is held in screens, and the part of its knitting in which a tile sinks into place. */
+const NAV = 84, HOLD = 0.8, SETTLE = 0.3
 const rgb = (hex: string): Rgb => {
   const n = parseInt(hex.trim().slice(1), 16)
   return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
@@ -117,7 +129,7 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
     const colours = (el.dataset.stageFlight ?? "").split(",").filter(Boolean).map(rgb)
     return {
       el, flat: el.dataset.stage === "flat", odd: i % 2 === 1,
-      x: 0, y: 0, w: 0, h: 0, morph: 1, aspect: 1, land: 0, leave: 0, shown: -1, held: false,
+      x: 0, y: 0, w: 0, h: 0, first: 0, morph: 1, aspect: 1, start: 0, land: 0, leave: 0, gone: 0, span: { up: 0, go: 1, come: 1, down: 0 }, shown: -1, held: false,
       rest: euler(tilt[0], tilt[1], tilt[2]),
       strands: colours.length ? [0, 1, 2].map((k) => colours[k % colours.length]) : [],
     }
@@ -154,7 +166,10 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
     const flight = (s.el.dataset.stageFlight ?? "").split(",").filter(Boolean).map(rgb)
     if (kind?.startsWith("bars:")) return bars(kind.slice(5).split(",").map(Number), flight, hash)
     if (kind?.startsWith("plates:")) return plates(kind.slice(7).split(",").map((r) => r.split("|").map(rgb)), hash)
-    if (s.flat) return fromPicture(await picture(from))
+    if (s.flat) {
+      const over = s.el.querySelector<HTMLImageElement>("[data-stage-over]")
+      return fromPicture(await picture(from), over ? { img: await picture(over), from: parseFloat(getComputedStyle(over).getPropertyValue("--x")) / 100 } : undefined)
+    }
     const accents = (s.el.dataset.stageAccents ?? "").split(",").filter(Boolean).map(rgb)
     if (s.el.dataset.stageText !== undefined) {
       const style = getComputedStyle(from)
@@ -182,7 +197,7 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
     let to = 1
     if (s.whole && !s.held) {
       const t = i > place ? place - i + 1 : place - i
-      const there = i > place ? (t * (1 + SPREAD) - 1) / SPREAD : 1 - (t * (1 + SPREAD)) / SPREAD
+      const there = i > place ? 1 - (1 - t) / stations[i - 1].span.come : 1 - t / s.span.go
       const n = clamp(there) * COUNT, k = Math.min(COUNT - 1, Math.floor(n))
       to = Math.round(mix(s.whole[k], s.whole[k + 1], n - k) * 1000) / 1000
     }
@@ -205,6 +220,8 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
       s.morph = 0
       wake()
     })
+    // A slider that uncovers another picture changes what there is to unravel.
+    if (s.flat) s.el.addEventListener("change", () => { if (s.loading) { s.loading = undefined; load(s) } })
     // The keyboard can reach a window before its blocks do.
     if (s.flat) for (const on of ["focusin", "focusout"]) s.el.addEventListener(on, () => { s.held = on === "focusin"; wake() })
     s.el.addEventListener("pointerdown", (e) => {
@@ -223,6 +240,7 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
 
   // Layout --------------------------------------------------------------------
 
+  const held = document.querySelectorAll<HTMLElement>("[data-stage-sticky]")
   let W = 0, H = 0, ratio = 0, cap = 2, end = 0, page = 0, tall = 0, far = 0
   const text = document.createRange()
   const measure = () => {
@@ -240,31 +258,65 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
       canvas.style.width = `${W}px`
       canvas.style.height = `${tall}px`
     }
+    // Held pictures rest in the middle of the screen, under the navigation.
+    // One that doesn't nearly fit there only passes.
+    for (const el of held) {
+      const h = el.offsetHeight
+      el.style.setProperty("--stage-top", `${Math.round(Math.max(NAV, (H - h) / 2))}px`)
+      if (el.matches("[data-stage]")) el.parentElement!.style.setProperty("--stage-hold", `${h < H * 1.08 - NAV ? Math.round(H * HOLD) : 0}px`)
+    }
     const scroll = window.scrollY
     page = document.body.getBoundingClientRect().bottom + scroll
     end = Math.max(1, page - H)
     for (const s of stations) {
       const r = (s.flat ? s.el.querySelector("[data-stage-box]") ?? shown(s.el) ?? s.el : s.el).getBoundingClientRect()
       s.x = r.left; s.y = r.top + scroll; s.w = r.width; s.h = r.height
-      const rail = s.el.closest("[data-stage-sticky]")?.parentElement?.getBoundingClientRect()
-      s.rail = rail && [rail.top + scroll, rail.bottom + scroll]
+      s.rail = rail(s.el, scroll)
+      s.first = s.y - (s.rail?.at ?? 0)
     }
     channel(scroll)
     engine.places()
     const n = stations.length
     stations.forEach((s, i) => {
-      const middle = (s.rail?.[0] ?? s.y) + Math.min(s.h, H) * 0.5
-      s.land = i ? Math.max(Math.min(middle - H * (s.flat ? 0.68 : 0.6), end - 2), stations[i - 1].land + H * 0.25) : -1
-      s.leave = (s.rail?.[1] ?? s.y + s.h) - H * (i ? 0.6 : 0.8)
+      const top = s.first, hold = s.rail?.hold ?? 0
+      if (s.flat) {
+        // Knitted while it rises to the middle, whole there, unravelled before it goes.
+        const rests = top - Math.max(NAV, (H - s.h) / 2)
+        s.start = top - H * 0.78
+        s.land = rests + hold * 0.25
+        s.leave = rests + Math.max(hold * 0.62, H * 0.12)
+        s.gone = Math.max(rests + hold + H * 0.1, s.leave + H * 0.3)
+      } else {
+        const middle = top + Math.min(s.h, H) / 2
+        s.start = top - H * 0.85
+        s.land = middle - H * 0.45
+        s.leave = i ? middle + hold - H * 0.36 : Math.max(H * 0.04, top + s.h - H * 0.8)
+        s.gone = i ? top + hold + s.h - H * 0.15 : s.leave + H * 0.5
+      }
     })
+    stations[0].land = -1
     // Stops near the foot of the page still get their turn before it ends.
-    for (let i = n - 1, last = end - 2; i > 0; i--) last = (stations[i].land = Math.min(stations[i].land, last)) - H * 0.12
-    // A flight takes between half a screen of scrolling and two and a half.
-    stations.forEach((s, i) => {
-      const to = stations[i + 1]?.land ?? Infinity
-      s.leave = Math.max(Math.min(Math.max(s.leave, to - H * 2.5), to - H * 0.5), s.land + (to - s.land) * (i ? 0.2 : 0))
-    })
+    for (let i = n - 1, last = end - 2; i > 0; i--) last = (stations[i].land = Math.min(stations[i].land, last)) - H * 0.6
+    for (let i = 0; i < n - 1; i++) {
+      const a = stations[i], b = stations[i + 1]
+      a.leave = Math.max(a.land + H * 0.05, Math.min(a.leave, b.land - H * 0.5))
+      const all = Math.max(H * 0.3, b.land - a.leave)
+      b.land = a.leave + all
+      // Every block needs a stretch of scrolling to get across.
+      const least = Math.min(H * 0.22, all * 0.3)
+      const landed = b.land - (b.flat ? SETTLE * Math.max(0, b.land - b.start) : 0)
+      const first = clamp(b.start, a.leave + least, landed - H * 0.05)
+      const off = clamp(a.leave + (a.flat ? SETTLE * (a.gone - a.leave) : 0), a.leave, first - least)
+      const last = clamp(a.gone, off, landed - least)
+      a.span = { up: (off - a.leave) / all, go: Math.max(1, last - off) / all, come: Math.max(1, landed - first) / all, down: (b.land - landed) / all }
+    }
     wake()
+  }
+  const rail = (el: Element, scroll: number): Rail | undefined => {
+    const stuck = el.closest("[data-stage-sticky]")
+    if (!stuck || getComputedStyle(stuck).position !== "sticky") return
+    const track = stuck.parentElement!.getBoundingClientRect(), r = stuck.getBoundingClientRect()
+    return { el: stuck, top: track.top + scroll, hold: Math.max(0, track.height - r.height), at: r.top - track.top }
   }
   // The channel the thread runs through, every BIN pixels down the page: the
   // widest space beside the words and cards there. It narrows and bends but
@@ -277,8 +329,10 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
       text.selectNodeContents(el)
       const r = text.getBoundingClientRect()
       if (!r.height) continue
+      // Held text is beside the thread all along its way.
+      const on = rail(el, scroll), top = r.top + scroll - (on?.at ?? 0), bottom = top + r.height + (on?.hold ?? 0)
       // Taller than it is, so that easing the bends doesn't cut its corners.
-      for (let i = Math.max(0, Math.floor((r.top + scroll - H * 0.16) / BIN)); i < Math.min(bins, (r.bottom + scroll + H * 0.16) / BIN); i++) taken[i].push([r.left - 20, r.right + 20])
+      for (let i = Math.max(0, Math.floor((top - H * 0.16) / BIN)); i < Math.min(bins, (bottom + H * 0.16) / BIN); i++) taken[i].push([r.left - 20, r.right + 20])
     }
     const least = W < 720 ? 26 : Math.max(36, W * 0.032)
     const L = new Float32Array(bins), R = new Float32Array(bins)
@@ -339,7 +393,7 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
 
   // Frames --------------------------------------------------------------------
 
-  let stopped = false, place = -1, pace = 0, last = 0, running = false, slow = 0, drawn = 0, script = 0, at = NaN
+  let stopped = false, place = -1, pace = 0, last = 0, running = false, slow = 0, drawn = 0, script = 0, at = NaN, fixed = false
   /** The first solid's entrance, 0 to 1, and the last frame drawn. */
   let opening = 0, before: Frame | undefined
 
@@ -377,7 +431,7 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
     const t = clamp(place - i0)
     for (const near of [a, b, stations[i0 - 1], stations[i0 + 2]]) if (near) load(near)
     // Read before writing, so the browser lays the page out once.
-    for (const s of [a, b]) if (s.rail) s.y = s.el.getBoundingClientRect().top + top
+    for (const s of [a, b]) if (s.rail) { s.rail.at = s.rail.el.getBoundingClientRect().top + top - s.rail.top; s.y = s.first + s.rail.at }
     stations.forEach((s, i) => { if (s.flat) show(s, i) })
 
     let moving = goal !== place || now < until
@@ -396,15 +450,19 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
       const ease = 1 - Math.exp(-dt * 5)
       lean.x += (wantX - lean.x) * ease; lean.y += (wantY - lean.y) * ease
       if (solid && Math.abs(wantX - lean.x) + Math.abs(wantY - lean.y) > 0.002) moving = true
-      const above = clamp(Math.round(top - (tall - H) / 2), 0, Math.max(0, Math.floor(page - tall)))
-      if (above !== at) canvas.style.transform = `translate3d(0,${at = above}px,0)`
+      // It goes with the picture: along with the page, or still while that is held.
+      const stuck = [a, b].some((s) => s.flat && s.rail && s.rail.at > 1 && s.rail.at < s.rail.hold - 1)
+      const above = stuck ? top - (tall - H) / 2 : clamp(Math.round(top - (tall - H) / 2), 0, Math.max(0, Math.floor(page - tall)))
+      const put = stuck ? (H - tall) / 2 : above
+      if (stuck !== fixed) canvas.style.position = (fixed = stuck) ? "fixed" : "absolute"
+      if (put !== at) canvas.style.transform = `translate3d(0,${at = put}px,0)`
       const size = Math.min(W, 1400)
       before = {
         W, H, top, far, t, dt, opening, carried: !!store.carried,
         hand: { x: pointer.x, y: pointer.y, reach: solid && pointer.on ? size * 0.13 : 0, push },
         thread: { radius: size * 0.026, pitch: Math.max(90, size * 0.17), bend: H * 0.62 },
         tall, shift: top + H / 2 - above - tall / 2, shade: 0.16,
-        a: side(a, top), b: side(b, top),
+        span: a.span, a: side(a, top), b: side(b, top),
       }
       engine.draw(before)
       push = 0
@@ -465,16 +523,29 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
   system.addEventListener("change", later, on)
   const sizes = new ResizeObserver(measure)
   sizes.observe(document.body)
+  /** Holding pictures makes the page longer: what is being read stays where it is. */
+  const stay = (change: () => void) => {
+    const root = document.documentElement, middle = innerHeight / 2
+    const near = scrollY < 1 ? undefined : [...document.querySelectorAll<HTMLElement>("h1, h2, h3, p, [data-stage]")].find((el) => el.getBoundingClientRect().bottom > middle && el.offsetHeight)
+    const was = near?.getBoundingClientRect().top
+    // The browser would do the same in some cases, and then it happens twice.
+    root.style.overflowAnchor = "none"
+    change()
+    if (near) scrollBy({ top: near.getBoundingClientRect().top - was!, behavior: "instant" })
+    requestAnimationFrame(() => { root.style.overflowAnchor = "" })
+  }
   const stop = () => {
     stopped = true
     ends.abort()
     sizes.disconnect()
     engine.drop()
-    document.documentElement.classList.remove("staged")
+    stay(() => {
+      document.documentElement.classList.remove("staged")
+      for (const el of held) { el.style.removeProperty("--stage-top"); el.parentElement!.style.removeProperty("--stage-hold") }
+    })
     for (const s of stations) { s.el.classList.remove("built"); s.el.style.removeProperty("--shown") }
     canvas.remove()
   }
-  document.documentElement.classList.add("staged")
-  measure()
+  stay(() => { document.documentElement.classList.add("staged"); measure() })
   return stop
 }
