@@ -6,7 +6,7 @@ import type { Stats } from "../stage/stage"
 const KEY = "karya-motion"
 const STAGE = "/stage/1/stage.js"
 const saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
-const able = !matchMedia("(prefers-reduced-motion: reduce)").matches && "WebGL2RenderingContext" in window && !!document.querySelector("[data-stage]")
+const able = !matchMedia("(prefers-reduced-motion: reduce)").matches && ("gpu" in navigator || "WebGL2RenderingContext" in window) && !!document.querySelector("[data-stage]")
 const wants = () => { try { return localStorage.getItem(KEY) !== "off" } catch { return true } }
 /** Blocks on their way from another page of ours, which don't wait. */
 const coming = () => { try { return !!sessionStorage.getItem("karya-blocks") } catch { return false } }
@@ -52,7 +52,7 @@ document.addEventListener("stage:frame", (e) => {
   const s = (e as CustomEvent<Stats>).detail, now = performance.now()
   if (!meters.length || (now - shown < 180 && !s.asleep)) return
   shown = now
-  const text = `${s.blocks.toLocaleString("en")} blocks, ${s.calls} draw ${s.calls === 1 ? "call" : "calls"}, ${s.script.toFixed(1)} ms of script a frame. ${s.asleep ? "Asleep until you move." : "Drawing."}`
+  const text = `${s.blocks.toLocaleString("en")} blocks on ${s.engine}, ${s.script.toFixed(1)} ms of script a frame. ${s.asleep ? "Asleep until you move." : "Drawing."}`
   for (const m of meters) if (m.textContent !== text) m.textContent = text
 })
 

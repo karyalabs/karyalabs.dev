@@ -10,7 +10,7 @@ const cases = [
   ["/gpui-icons/", 200, "data-finder"],
   ["/kata/", 200, "Kata"],
   ["/demo/", 200, "Try it in your browser"],
-  ["/stage/1/stage.js", 200, "three.js"],
+  ["/stage/1/stage.js", 200, "karya-blocks"],
   ["/gpuicn/demo/", 200, "showcase-"],
   ["/matty/badge/product-hunt-light.svg", 200, "<svg"],
   ["/matty/privacy", 200, "Matty"],

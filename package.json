@@ -9,17 +9,15 @@
     "preview": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "node scripts/test-worker.mjs",
-    "stage": "bun build src/stage/index.ts --minify --target=browser --format=esm --banner \"/*! Includes three.js r188, MIT license, https://threejs.org/license */\" --outfile public/stage/1/stage.js"
+    "stage": "bun build src/stage/index.ts --minify --target=browser --format=esm --outfile public/stage/1/stage.js"
   },
   "dependencies": {
     "astro": "7.4.5",
-    "smol-toml": "1.6.1",
-    "three": "0.188.0"
+    "smol-toml": "1.6.1"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@types/node": "24.10.1",
-    "@types/three": "0.188.0",
     "sharp": "0.35.5",
     "typescript": "6.0.2",
     "wrangler": "4.156.2"

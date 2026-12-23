@@ -14,20 +14,54 @@ const surface = (w: number, h: number) => {
 }
 
 /**
- * Orders blocks along a Morton curve, so a block and its neighbours fly to
- * places that are neighbours too, and the swarm reads as one body.
+ * Lets the page answer scrolls and clicks between slices of this work, which
+ * would otherwise hold it for tens of milliseconds.
  */
-const ordered = (blocks: number[][]): Shape => {
-  const spread = (n: number) => { n = (n | (n << 8)) & 0x00ff00ff; n = (n | (n << 4)) & 0x0f0f0f0f; n = (n | (n << 2)) & 0x33333333; return (n | (n << 1)) & 0x55555555 }
-  const key = (b: number[]) => (spread(Math.max(0, Math.min(1023, (b[0] + 0.5) * 1023))) | (spread(Math.max(0, Math.min(1023, (0.5 - b[1]) * 1023))) << 1)) >>> 0
+const breather = () => {
+  let since = performance.now()
+  return async () => {
+    if (performance.now() - since < 4) return
+    await new Promise<void>((go) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); go() }; c.port2.postMessage(0) })
+    since = performance.now()
+  }
+}
+
+/** Fills up to COUNT blocks: spare ones hide inside real ones. */
+const filled = (blocks: number[][]): Shape => {
   const real = blocks.length
-  // Spare blocks hide inside real ones.
   for (let i = 0; blocks.length < COUNT; i++) {
     const b = blocks[(i * 37) % real]
     blocks.push([b[0], b[1], b[2], b[3] * 0.5, b[4] * 0.5, b[5] * 0.5, b[6], b[7], b[8]])
   }
   const out = new Float32Array(COUNT * STRIDE)
-  blocks.slice(0, COUNT).map((b) => [key(b), b] as const).sort((a, b) => a[0] - b[0]).forEach(([, b], i) => out.set(b, i * STRIDE))
+  blocks.slice(0, COUNT).forEach((b, i) => out.set(b, i * STRIDE))
+  return out
+}
+
+/**
+ * Puts blocks in the order a thread would knit them: row by row from the top,
+ * left to right and back. Each stop keeps the opposite order to the one before,
+ * so what unravels from the bottom of one builds the top of the next.
+ */
+export const knit = (shape: Shape, odd: boolean): Shape => {
+  const ROWS = 30
+  const rows = Array.from({ length: COUNT }, (_, i) => {
+    const row = Math.round((0.5 - shape[i * STRIDE + 1] - shape[i * STRIDE + 4] / 2) * ROWS)
+    return [row * 4 + (row & 1 ? -1 : 1) * shape[i * STRIDE], i]
+  }).sort((a, b) => a[0] - b[0])
+  const out = new Float32Array(shape.length)
+  rows.forEach(([, i], k) => out.set(shape.subarray(i * STRIDE, (i + 1) * STRIDE), (odd ? COUNT - 1 - k : k) * STRIDE))
+  return out
+}
+
+/** For a picture: how far down it is whole once its first n blocks are there, from 0 to 1. */
+export const edges = (shape: Shape, odd: boolean): Float32Array => {
+  const out = new Float32Array(COUNT + 1)
+  out[COUNT] = 1
+  for (let k = COUNT - 1; k >= 0; k--) {
+    const i = (odd ? COUNT - 1 - k : k) * STRIDE
+    out[k] = Math.max(0, Math.min(out[k + 1], 0.5 - shape[i + 1] - shape[i + 4] / 2))
+  }
   return out
 }
 
@@ -36,7 +70,8 @@ const ordered = (blocks: number[][]): Shape => {
  * the rectangle where a cut removes the most colour variance, so an app
  * window falls apart into its sidebar, rows and buttons.
  */
-export function fromPicture(img: HTMLImageElement): Shape {
+export async function fromPicture(img: HTMLImageElement): Promise<Shape> {
+  const pause = breather()
   const ratio = (img.clientHeight || img.naturalHeight) / (img.clientWidth || img.naturalWidth)
   const w = 288, h = Math.max(8, Math.round(w * ratio))
   const ctx = surface(w, h)
@@ -52,6 +87,7 @@ export function fromPicture(img: HTMLImageElement): Shape {
   const W = w + 1
   const T = [0, 1, 2, 3].map(() => new Float64Array(W * (h + 1)))
   for (let y = 0; y < h; y++) {
+    if (y % 16 === 0) await pause()
     const row = [0, 0, 0, 0]
     for (let x = 0; x < w; x++) {
       const k = (y * w + x) * 4, r = px[k], g = px[k + 1], b = px[k + 2]
@@ -105,11 +141,12 @@ export function fromPicture(img: HTMLImageElement): Shape {
   add(node(0, 0, w, h))
   while (heap.length < COUNT) {
     if (heap[0].gain < 0) break
+    if (heap.length % 16 === 0) await pause()
     const n = take()
     if (n.down) { add(node(n.x0, n.y0, n.x1, n.cut)); add(node(n.x0, n.cut, n.x1, n.y1)) }
     else { add(node(n.x0, n.y0, n.cut, n.y1)); add(node(n.cut, n.y0, n.x1, n.y1)) }
   }
-  return ordered(heap.map((n) => {
+  return filled(heap.map((n) => {
     const area = (n.x1 - n.x0) * (n.y1 - n.y0)
     const c = [0, 1, 2].map((k) => sum(k, n.x0, n.y0, n.x1, n.y1) / area / 255)
     // Small, busy pieces stand taller, which reads as relief when tilted.
@@ -123,7 +160,8 @@ export function fromPicture(img: HTMLImageElement): Shape {
 type Words = { text: string; font: string; weight: string; color: string; wide: number }
 
 /** Fills a silhouette with cubes of a few sizes, like stacked parts. */
-export function fromSilhouette(from: HTMLImageElement | Words, accents: Rgb[], hash: Float32Array): Shape {
+export async function fromSilhouette(from: HTMLImageElement | Words, accents: Rgb[], hash: Float32Array): Promise<Shape> {
+  const pause = breather()
   const n = 256
   const ctx = surface(n, n)
   if (from instanceof HTMLImageElement) {
@@ -183,10 +221,11 @@ export function fromSilhouette(from: HTMLImageElement | Words, accents: Rgb[], h
   let low = 8, high = 96, best = fill(8)
   while (low < high) {
     const mid = (low + high + 1) >> 1
+    await pause()
     const blocks = fill(mid)
     if (blocks.length <= COUNT) { low = mid; best = blocks } else high = mid - 1
   }
-  return ordered(best)
+  return filled(best)
 }
 
 /** Piles of equal cubes, one cube per unit: a chart you can count. */

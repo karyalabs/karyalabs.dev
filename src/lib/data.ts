@@ -75,7 +75,7 @@ export const groundFrom = (p: Project, among = projects) => {
   return `--from:${!before ? "var(--paper)" : (before.field?.bg ?? (before.slug === "kata" ? "var(--well)" : "var(--ink)"))}`
 }
 
-/** The colours a project's blocks turn while they fly to its window. */
+/** The colours of the thread that knits a project's window. */
 export const flight: Record<string, string> = {
   matty: "#ff4f7b,#3d1c7a,#2238c9,#ff4f7b",
   bonsai: "#1fa463,#a6db4a,#e2694a,#1fa463",

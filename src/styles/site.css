@@ -126,9 +126,9 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 5px; text-align: cente
 .palette .k { grid-row: 1 / span 2; grid-column: -2; font-size: 13px; color: var(--stone); }
 .palette > p { padding: 24px 18px; color: var(--stone); }
 
-/* The stage (src/stage/): one fixed canvas between the coloured grounds and
+/* The stage (src/stage/): one canvas between the coloured grounds and
    everything on them. Grounds stay unpositioned and .wrap sits above. */
-.stage-canvas { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+.stage-canvas { z-index: 1; pointer-events: none; }
 main .wrap, footer .wrap { position: relative; z-index: 2; }
 .solid { display: grid; place-items: center; }
 .solid > .art, .solid > svg { width: 82%; height: 82%; }
@@ -136,12 +136,13 @@ main .wrap, footer .wrap { position: relative; z-index: 2; }
 .staged .solid { display: grid; cursor: pointer; }
 .staged .solid.built { color: transparent; }
 .staged .solid.built > * { opacity: 0; }
-/* There is one set of blocks. A picture is whole while they are there, and a
-   faint plan of itself while they are elsewhere; the stage sets --shown from the
-   scroll position, so it plays the same both ways. */
-.staged [data-stage="flat"] { --shown: 1; background: none; border-color: rgb(140 140 150 / calc(.45 * (1 - var(--shown)))); box-shadow: 0 40px 90px -30px rgb(0 0 0 / calc(.55 * var(--shown))); }
-.staged [data-stage="flat"] > * { opacity: calc(.1 + .9 * var(--shown)); }
-@media print { .stage-canvas { display: none; } .staged [data-stage] > * { opacity: 1 !important; } }
+/* There is one set of blocks. They knit a picture from the top and unravel it
+   from the bottom, and the real one shows down to that edge. The stage sets
+   --shown from the scroll position, so it plays the same both ways. An empty
+   frame marks the place meanwhile. */
+.staged [data-stage="flat"] { --shown: 1; background: rgb(140 140 150 / calc(.1 * (1 - var(--shown)))); border-color: rgb(140 140 150 / calc(.45 * (1 - var(--shown)))); box-shadow: 0 40px 90px -30px rgb(0 0 0 / calc(.55 * var(--shown))); }
+.staged [data-stage="flat"] > * { clip-path: inset(-24px -24px calc(100% * (1 - var(--shown)) - 24px * max(0, var(--shown) * 50 - 49)) -24px); }
+@media print { .stage-canvas { display: none; } .staged [data-stage] > * { opacity: 1 !important; clip-path: none !important; } }
 .motion { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 36px; font-size: 14px; }
 .motion button { display: inline-flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 14px 0 8px; border: 0; border-radius: 99px; background: color-mix(in srgb, currentColor 12%, transparent); font-weight: 500; cursor: pointer; }
 .motion button:hover { background: color-mix(in srgb, currentColor 20%, transparent); }
@@ -230,6 +231,7 @@ a.who:hover { text-decoration: underline; }
 .window { margin-top: clamp(40px, 6vw, 96px); }
 .window img { aspect-ratio: 16 / 10; object-fit: cover; object-position: left top; }
 .shot { margin-inline: 0; border-radius: 18px; overflow: hidden; background: var(--well); border: 1px solid var(--rule-strong); }
+.shot picture { display: block; }
 .shot img { width: 100%; }
 .field .shot { border-color: rgb(17 17 20 / .3); box-shadow: 0 40px 90px -30px rgb(0 0 0 / .55); }
 .ch-play { position: relative; margin-top: clamp(40px, 6vw, 96px); }
@@ -242,7 +244,7 @@ a.who:hover { text-decoration: underline; }
 /* Matty's left arch is the colour of its own field, so there it turns white. */
 .arches { color: #3d5afe; }
 .field .arches { color: #fff; }
-/* Without the stage the logo itself fills the space the blocks fly through. */
+/* Without the stage the logo itself fills the space the thread runs through. */
 .ch-art { display: none; }
 @media (min-width: 900px) {
   .ch-head { position: relative; }

@@ -1,22 +1,43 @@
 # The stage
 
-1,024 rounded blocks, drawn with three.js on one transparent canvas behind a
-page's text. They build a logo in 3D, fly to the next stop as the page scrolls,
-and assemble the screenshot there, and the real image fades in over them.
+1,024 rounded blocks on one transparent canvas behind a page's text. They build
+a logo in 3D, run down the page as one plaited thread while it scrolls, and knit
+the next picture row by row. The code is ours, with no library: WebGPU where the
+browser has it, WebGL 2 where it doesn't.
 
-Three rules keep it one thing rather than a set of effects:
+Four rules keep it one thing, and a quiet one:
 
 - **The scroll position decides everything.** Nothing remembers that it was
-  finished. Scrolling back plays the same flight in reverse, every time. Only
-  the first logo's entrance and a change of shape under the pointer take time.
-- **There is one set of blocks.** A stop is whole while they are there and a
-  faint plan of itself while they are elsewhere.
-- **The stream is never cut.** Beside text it bends into the widest gap and
-  narrows to fit, down to the page's margin. It doesn't hide.
+  finished. Scrolling back plays the same way in reverse, every time. Only the
+  first logo's entrance and a change of shape under the pointer take time.
+- **There is one set of blocks.** They unravel a stop from the bottom and knit
+  the next from the top. The real picture shows down to the row they are on, so
+  what is finished stays sharp and readable.
+- **The thread is never cut.** Beside text it bends into the widest gap and gets
+  thinner to fit, down to the page's margin. It doesn't hide.
+- **It stays with the page.** The canvas lies on the page, not on the screen, so
+  a browser that scrolls ahead of the next frame moves the blocks with the page.
 
 They also carry over between pages. On leaving, `sessionStorage` keeps where the
 blocks were for eight seconds, and the next page with a stage builds its first
 stop from them.
+
+## Files
+
+| File | Does |
+| --- | --- |
+| `stage.ts` | Stops, layout, the free space for the thread, scrolling and the pointer |
+| `shapes.ts` | Turns pictures, SVGs, text and charts into 1,024 blocks, in small slices so the page stays responsive |
+| `gpu.ts` | WebGPU: a compute shader places every block, from 320 bytes a frame |
+| `pose.ts` | The same sums in TypeScript, for WebGL 2 and for carrying blocks over |
+| `gl.ts` | WebGL 2, for browsers without WebGPU or with only a software one |
+| `engine.ts` | What both engines share |
+
+The sums exist twice, so change both. `node scripts/stage-parity.mjs` runs them on
+the same frames in Chromium and fails if any block differs by 0.05 pixels.
+
+`?stage=webgl` or `?stage=webgpu` after a page's address picks the engine. If the
+browser takes the graphics chip away from WebGPU, the page goes on with WebGL 2.
 
 `bun run stage` bundles it to `public/stage/1/stage.js` (not committed; `bun run
 build` makes it). The hub, Matty and gpuicn sites all load that address, so a
@@ -26,23 +47,23 @@ old file kept until both sites have moved.
 ## On a page
 
 The script exports `start()`, which returns `{ stop() }`. Pages import it after
-load, when idle, and only with motion allowed, WebGL 2, no data saving and the
-visitor's own switch on (`src/scripts/motion.ts`). Without it, everything shows
+load, when idle, and only with motion allowed, WebGPU or WebGL 2, no data saving
+and the visitor's own switch on (`src/scripts/motion.ts`). Without it, everything shows
 as ordinary HTML.
 
 | Attribute | Meaning |
 | --- | --- |
 | `data-stage="solid"` | A stop built in 3D from the SVG inside it |
-| `data-stage="flat"` | A stop where the blocks assemble the `<img>` inside it, which then shows. `data-stage-box` marks another element to measure |
+| `data-stage="flat"` | A stop where the blocks knit the `<img>` inside it, which shows down to the row they are on. `data-stage-box` marks another element to measure |
 | `data-stage-tilt="x y z"` | A solid's resting angle, in degrees |
 | `data-stage-accents="#…,#…"` | Colours sprinkled through a solid drawn in one ink |
-| `data-stage-flight="#…,#…"` | Colours on the way to this stop. They must stand out from the ground they cross |
+| `data-stage-flight="#…,#…"` | Colours of the three strands on the way to this stop. They must stand out from the ground they cross |
 | `data-stage-text` | Build the element's text instead of an SVG |
 | `data-stage-shape="bars:181,832"` | A chart, one cube a unit, in the flight colours. At most 1,024 in all |
 | `data-stage-shape="plates:#…\|#…,#…"` | Floors, each split between its colours |
 | `data-stage-own` | On an SVG: keep its own `color` instead of taking the section's ink |
 | `data-stage-sticky` | On a sticky parent of a stop |
-| `data-stage-clear` | Text and cards that blocks fly around |
+| `data-stage-clear` | Text and cards that the thread goes around |
 
 Events: send a solid `stage:shape` with an element as `detail` to build that
 instead (`null` goes back), and `document` a `stage:theme` after changing theme
@@ -50,12 +71,27 @@ without the system's setting. `document` receives `stage:frame` with what the
 last frame cost.
 
 For the page's CSS: `staged` on `<html>` while it runs, `built` on a solid whose
-drawing can hide, and `--shown` on a flat, from 0 to 1, for how much of its
-picture shows (always 1 with the keyboard inside it). Grounds must stay unpositioned and content above `z-index: 1`, where the canvas is.
+drawing can hide, and `--shown` on a flat, from 0 to 1, for how far down its
+picture shows (always 1 with the keyboard inside it): clip it there. Grounds must stay unpositioned and content above `z-index: 1`, where the canvas is.
 
 ## Cost
 
-Two draw calls. Nothing is drawn while nothing moves or while the real picture
-covers the blocks. A device that misses frames gets a lower resolution first,
-then loses the shadows. The file is about 143 KB compressed and loads after the
-page.
+The file is about 15 KB compressed and loads after the page. Nothing is drawn
+while nothing moves or while the real picture covers the blocks. A device that
+misses frames gets a lower resolution, then loses the shadows, but only while
+nobody is looking at a moving block. No screen draws more than 6.5 million
+pixels a frame.
+
+Measured in local Chromium at phone size, with the processor slowed four times,
+against the three.js version this replaced (median of three to five runs, home
+page, December 2026):
+
+| | three.js | WebGPU | WebGL 2 |
+| --- | --- | --- | --- |
+| Download, compressed | 146 KB | 16 KB for both | |
+| From asking for the code to the first block | 1.27 s | 0.65 s | |
+| Script a frame while scrolling | 2.9 ms | 1.5 ms | 2.7 ms |
+
+The smaller download and faster start come from dropping the library. The
+script saved per frame comes from WebGPU, which moves the blocks on the graphics
+chip. That machine has no graphics chip, so this says nothing about frame rate.
