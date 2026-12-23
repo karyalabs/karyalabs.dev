@@ -86,14 +86,32 @@ const arriving = () => {
   } catch { return }
 }
 
+/** Every block packed into the page's motion control, a small cube that they come out of and go back into. */
+const packed = (el: Element) => {
+  const r = el.getBoundingClientRect(), all = new Float32Array(COUNT * POSE), turn = euler(-0.21, -0.45, 0.05)
+  const x = r.left + r.width / 2 - document.documentElement.clientWidth / 2, y = innerHeight / 2 - r.top - r.height / 2
+  // A colour can be written in many ways, and a canvas reads them all.
+  const dot = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!
+  dot.fillStyle = getComputedStyle(el).color
+  dot.fillRect(0, 0, 1, 1)
+  const ink = [...dot.getImageData(0, 0, 1, 1).data].slice(0, 3).map((c) => c / 255)
+  for (let i = 0; i < COUNT; i++) {
+    const at = [0, 1, 2].map((k) => (hash[i * 4 + k] - 0.5) * 13)
+    all.set([x + at[0], y + at[1], at[2], 1, 4, 4, 4, 0, ...turn, ...ink], i * POSE)
+  }
+  return all
+}
+/** Ends a stage whose blocks are still on their way into the control, and says where they were. */
+let leaving: (() => Float32Array) | undefined
+
 export type Stats = { engine: Engine["name"]; blocks: number; calls: number; script: number; frames: number; asleep: boolean }
 
-
-export function start() {
+/** Starts the stage. The blocks come out of `from`, unless they are on their way from another page or still going into it. */
+export function start(from?: Element) {
   const all = [...document.querySelectorAll<HTMLElement>("[data-stage]")]
   // `?stage=webgl` or `?stage=webgpu` picks the engine, to compare them.
   const asked = new URLSearchParams(location.search).get("stage")
-  let halt = () => {}
+  let halt = (_into?: Element) => {}
   let over = false
   // WebGPU where there is a graphics chip for it, or else WebGL 2, also when
   // the browser takes the first one away. Without either the pictures stay.
@@ -109,8 +127,10 @@ export function start() {
     const stop = halt = run(all, engine, store)
     engine.lost = () => { stop(); next() }
   }
-  if (all.length) next(arriving())
-  return { stop() { over = true; halt() } }
+  const caught = leaving?.()
+  if (all.length) next(caught ?? arriving() ?? (from && packed(from)))
+  /** Ends it. The blocks go into `into` first, if they are on show. */
+  return { stop(into?: Element) { over = true; halt(into) } }
 }
 
 function run(all: HTMLElement[], engine: Engine, store: Store) {
@@ -187,7 +207,7 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
     engine.shape(slot(s))
   }
   const load = (s: Station) => (s.loading ??= build(s, s.el).then((shape) => {
-    if (stopped) return
+    if (stopped || closing) return
     keep(s, knit(shape, s.odd))
     s.el.classList.add("built")
     wake()
@@ -195,7 +215,7 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
   /** Shows the real picture down to where the blocks have it whole (--shown in the page's CSS). Without blocks to build it, or with the keyboard in it, all of it shows. */
   const show = (s: Station, i: number) => {
     let to = 1
-    if (s.whole && !s.held) {
+    if (s.whole && !s.held && !closing) {
       const t = i > place ? place - i + 1 : place - i
       const there = i > place ? 1 - (1 - t) / stations[i - 1].span.come : 1 - t / s.span.go
       const n = clamp(there) * COUNT, k = Math.min(COUNT - 1, Math.floor(n))
@@ -396,6 +416,8 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
   let stopped = false, place = -1, pace = 0, last = 0, running = false, slow = 0, drawn = 0, script = 0, at = NaN, fixed = false
   /** The first solid's entrance, 0 to 1, and the last frame drawn. */
   let opening = 0, before: Frame | undefined
+  /** The blocks are going into the control: the entrance, backwards. */
+  let closing = false
 
   const side = (s: Station, top: number): Side => {
     // Shapes are measured in widths of a square, or of the picture.
@@ -435,7 +457,10 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
     stations.forEach((s, i) => { if (s.flat) show(s, i) })
 
     let moving = goal !== place || now < until
-    if (opening < 1 && a.shape) { opening = Math.min(1, opening + dt / 1.4); moving = true }
+    if (closing) {
+      opening = Math.max(0, opening - dt / 0.85); moving = true
+      if (!opening) return stop()
+    } else if (opening < 1 && a.shape) { opening = Math.min(1, opening + dt / 1.4); moving = true }
     for (const s of [a, b]) if (s.morph < 1) { s.morph = Math.min(1, s.morph + dt / 0.75); moving = true }
 
     // Nothing to draw when the blocks rest under a real picture, or off screen.
@@ -489,11 +514,15 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
 
   // The Karya Labs sites share an origin. The blocks' places are kept for the
   // next page of theirs, whose first solid is built from them.
-  const carry = () => {
-    if (!before) return
-    const now = new Float32Array(COUNT * POSE), kept = new Int16Array(COUNT * POSE)
+  const places = (f: Frame) => {
+    const now = new Float32Array(COUNT * POSE)
     store.lift.fill(0)
-    pose({ ...before, dt: 0 }, store, now)
+    pose({ ...f, dt: 0 }, store, now)
+    return now
+  }
+  const carry = () => {
+    if (!before || closing) return
+    const now = places(before), kept = new Int16Array(COUNT * POSE)
     for (let i = 0; i < kept.length; i++) kept[i] = clamp((now[i] + (i % POSE === 1 ? scrollY - before.top : 0)) * FINE[i % POSE], -32000, 32000)
     let bytes = ""
     for (const b of new Uint8Array(kept.buffer)) bytes += String.fromCharCode(b)
@@ -534,7 +563,19 @@ function run(all: HTMLElement[], engine: Engine, store: Store) {
     if (near) scrollBy({ top: near.getBoundingClientRect().top - was!, behavior: "instant" })
     requestAnimationFrame(() => { root.style.overflowAnchor = "" })
   }
-  const stop = () => {
+  const stop = (into?: Element) => {
+    if (stopped) return
+    if (into && before && !closing) {
+      // The drawings are back at once, and the blocks lift off them.
+      closing = true
+      store.carried = packed(into)
+      engine.places()
+      for (const s of stations) s.el.classList.remove("built")
+      canvas.style.zIndex = "100"
+      leaving = () => { const now = places(before!); stop(); return now }
+      return wake()
+    }
+    if (closing) leaving = undefined
     stopped = true
     ends.abort()
     sizes.disconnect()

@@ -106,6 +106,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 5px; text-align: cente
 @media (max-width: 1160px) { .nav-gh { display: none; } }
 @media (max-width: 359px) { .lockup span { display: none; } }
 @media (max-width: 600px) { .nav .wrap { padding-inline: 14px 6px; } .search-open kbd { display: none; } .search-open { padding-right: 12px; } }
+@media (max-width: 480px) { .nav-tools { gap: 2px; } .search-open { width: 40px; padding: 0; justify-content: center; } .search-open > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 
 /* Search */
 .palette { width: min(640px, calc(100vw - 24px)); max-height: min(560px, calc(100dvh - 24px)); margin: 12px auto; padding: 0; border: 1px solid var(--rule-strong); border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: 0 30px 80px rgb(0 0 0 / .35); overflow: hidden; }
@@ -147,13 +148,28 @@ main .wrap, footer .wrap { position: relative; z-index: 2; }
 .held::after { content: ""; display: block; height: var(--stage-hold, 0); }
 .staged .held > [data-stage-sticky] { position: sticky; top: var(--stage-top); }
 @media print { .held::after { display: none; } .stage-canvas { display: none; } .staged [data-stage] > * { opacity: 1 !important; clip-path: none !important; } }
-.motion button { display: inline-flex; align-items: center; gap: 9px; min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font-size: 14px; cursor: pointer; }
-/* Its place is kept until it shows, and where it never does. */
-.motion button[hidden] { visibility: hidden; }
-.motion i { width: 28px; height: 18px; border-radius: 99px; background: color-mix(in srgb, currentColor 50%, transparent); display: grid; align-items: center; padding: 3px; transition: background-color .2s; }
-.motion i::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--paper); transition: translate .2s; }
-.motion button:hover i, .motion [aria-pressed="true"] i { background: currentColor; }
-.motion [aria-pressed="true"] i::before { translate: 10px 0; background: var(--field, var(--paper)); }
+/* The control for the stage is one of its blocks. */
+.motion { --cube: 18px; position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink); cursor: pointer; }
+/* Its place is kept until it shows, and it leaves no gap where it never will. */
+.motion[hidden] { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .motion { display: none; } }
+@media (scripting: none) { .motion { display: none; } }
+.motion i { display: block; width: var(--cube); height: var(--cube); transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3, 1.5, .5, 1); }
+.motion[aria-label^="Pause"] i { transform: rotateX(16deg) rotateY(-26deg) rotateZ(-3deg); }
+.motion b { position: absolute; inset: 0; border-radius: 3px; backface-visibility: hidden; background: color-mix(in srgb, currentColor 84%, #fff); transform: translateZ(calc(var(--cube) / 2)); }
+.motion b:nth-child(2) { background: color-mix(in srgb, currentColor 72%, #000); transform: rotateY(90deg) translateZ(calc(var(--cube) / 2)); }
+.motion b:nth-child(3) { background: color-mix(in srgb, currentColor 58%, #000); transform: rotateX(-90deg) translateZ(calc(var(--cube) / 2)); }
+/* The pause sign turns into the play sign. */
+.motion b:first-child::before { content: ""; position: absolute; inset: 25%; background: var(--card); transition: clip-path .3s; clip-path: polygon(8% 0, 58% 25%, 58% 50%, 58% 50%, 58% 25%, 108% 50%, 108% 50%, 58% 75%, 58% 50%, 58% 50%, 58% 75%, 8% 100%); }
+.motion[aria-label^="Pause"] b:first-child::before { clip-path: polygon(0 0, 36% 0, 36% 50%, 64% 50%, 64% 0, 100% 0, 100% 100%, 64% 100%, 64% 50%, 36% 50%, 36% 100%, 0 100%); }
+.motion::after { content: attr(aria-label); position: absolute; top: calc(100% + 14px); left: 50%; translate: -50% 0; padding: 6px 10px; border-radius: 8px; background: var(--ink); color: var(--paper); font-size: 13px; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .15s; }
+.motion:focus-visible::after { opacity: 1; }
+@media (hover: hover) {
+  .motion:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+  .motion:hover::after { opacity: 1; }
+  /* About to lie down. */
+  .motion[aria-label^="Pause"]:hover i { transform: rotateX(8deg) rotateY(-13deg) rotateZ(-1.5deg); }
+}
 
 /* Words that rise as a heading scrolls in: transforms only, so the browser
    runs them off the main thread. */

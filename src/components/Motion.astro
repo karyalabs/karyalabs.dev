@@ -1,8 +1,6 @@
 ---
-// The switch for the stage. It is out of sight where the stage can't run or
-// motion is reduced, but its place is kept, and its words never change, so
-// nothing around it moves.
+// The control for the stage: one of its blocks. It stands tilted like the logo
+// while things move, and the blocks go into it, and it lies down flat, when it
+// is pressed. Out of sight where the stage can't run, but its place is kept.
 ---
-<div class="motion" data-stage-clear>
-  <button type="button" data-motion aria-pressed="true" hidden><i aria-hidden="true"></i>Motion</button>
-</div>
+<button type="button" class="motion" data-motion aria-label="Pause motion" hidden><i aria-hidden="true"><b></b><b></b><b></b></i></button>

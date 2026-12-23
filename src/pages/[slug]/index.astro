@@ -4,7 +4,6 @@
 import Base from "../../layouts/Base.astro"
 import Actions from "../../components/Actions.astro"
 import Art from "../../components/Art.astro"
-import Motion from "../../components/Motion.astro"
 import Icon from "../../components/Icon.astro"
 import Play from "../../components/Play.astro"
 import Shot from "../../components/Shot.astro"
@@ -43,7 +42,6 @@ const title = `${p.name}: ${p.tagline.replace(/\.$/, "")}`
         <h1 data-stage-clear>{p.headline ?? p.tagline}</h1>
         <p class="lede">{p.summary}</p>
         <Actions p={p} />
-        <Motion />
       </div>
       {p.play !== "icons" && <div class="solid p-solid" data-stage="solid" data-stage-tilt="-12 -26 3" data-stage-accents={p.slug === "kata" ? sparks : undefined} data-stage-flight={flight[p.slug]}><Art slug={p.slug} field /></div>}
       {lead ? <Shot shot={p.shots[0]} class="window" flight={flight[p.slug]} sizes="(min-width: 1440px) 1376px, calc(100vw - 32px)" priority />

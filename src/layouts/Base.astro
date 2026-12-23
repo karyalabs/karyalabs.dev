@@ -2,6 +2,7 @@
 import "../styles/site.css"
 import Icon from "../components/Icon.astro"
 import Mark from "../components/Mark.astro"
+import Motion from "../components/Motion.astro"
 import { projects, type Project } from "../lib/data"
 
 interface Props {
@@ -72,6 +73,7 @@ const image = social && new URL(social.image, HOME).href
     </nav>
     <div class="nav-tools">
       <button type="button" class="search-open" data-search-open hidden><Icon name="search" /><span>Search</span><kbd aria-hidden="true"><span data-mod>Ctrl</span> K</kbd></button>
+      <Motion />
       <a class="nav-gh" href="https://github.com/karyalabs">GitHub</a>
       <details class="menu">
         <summary aria-label="Menu"><Icon name="menu" /></summary>

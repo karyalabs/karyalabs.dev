@@ -3,7 +3,6 @@ import Base from "../layouts/Base.astro"
 import Actions from "../components/Actions.astro"
 import Art from "../components/Art.astro"
 import Mark from "../components/Mark.astro"
-import Motion from "../components/Motion.astro"
 import Words from "../components/Words.astro"
 import Play from "../components/Play.astro"
 import Shot from "../components/Shot.astro"
@@ -37,7 +36,6 @@ const lastMonth = allReleases.filter((r) => r.date >= since).length
       <div class="solid hero-solid" id="hero-solid" data-stage="solid" data-stage-tilt="-12 -26 3" data-stage-accents={sparks}><Mark class="art" /></div>
       <div class="hero-side">
         <p class="lede" data-stage-clear>A Mattermost client, a Git client, and the open-source libraries under them. Try each one on this page before you install anything.</p>
-        <Motion />
       </div>
       <nav class="jobs" aria-labelledby="jobs-title">
         <h2 id="jobs-title">I want to</h2>
