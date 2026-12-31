@@ -1,5 +1,6 @@
-// After `astro build`: every page the Worker relies on exists, and no page
-// loads anything from another host.
+// After `astro build`: every page the Worker relies on exists, no page
+// loads anything from another host, and search engines are told what
+// INDEXING.md says they are.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { loadProjects } from "../src/lib/registry.mjs";
@@ -43,3 +44,39 @@ for (const [route, card] of [["", "home"], ["demo/", "demos"], ["bonsai/", "bons
   }
   if (!existsSync(join(dist, "social", card + ".png"))) throw new Error(`Missing ${image}`);
 }
+
+// Indexing (INDEXING.md): only the 404 page asks to stay out of search
+// engines, every other page names itself as canonical, and every address in
+// a sitemap is such a page.
+const head = (file) => readFileSync(join(dist, file), "utf8").split("</head>")[0];
+// Any robots or googlebot meta tag, whatever the order of its attributes.
+const robots = (file) => head(file).match(/<meta\b[^>]*\bname="(?:robots|googlebot)"[^>]*>/i)?.[0].match(/\bcontent="([^"]*)"/i)?.[1];
+const canonical = (file) => head(file).match(/<link rel="canonical" href="([^"]*)"/)?.[1];
+const NOINDEX = new Set(["404.html"]);
+const pages = [];
+const collect = (dir) => {
+  for (const name of readdirSync(join(dist, dir))) {
+    const rel = join(dir, name);
+    if (statSync(join(dist, rel)).isDirectory()) collect(rel);
+    else if (name.endsWith(".html")) pages.push(rel);
+  }
+};
+collect("");
+const address = (file) =>
+  file.startsWith("demo/") ? `https://demo.karyalabs.dev/${file.slice(5).replace(/index\.html$/, "")}` : `https://karyalabs.dev/${file.replace(/index\.html$/, "")}`;
+for (const file of pages) {
+  if (NOINDEX.has(file)) {
+    if (!/\bnoindex\b/.test(robots(file) ?? "")) throw new Error(`${file} must be noindex (INDEXING.md)`);
+    if (canonical(file)) throw new Error(`${file} is noindex, so it must not name a canonical address`);
+  } else {
+    if (robots(file)) throw new Error(`${file} has a robots tag, "${robots(file)}"; if that is meant, list it in INDEXING.md and here`);
+    if (canonical(file) !== address(file)) throw new Error(`${file}: canonical is ${canonical(file)}, expected ${address(file)}`);
+  }
+}
+const indexable = new Set(pages.filter((f) => !NOINDEX.has(f)).map(address));
+for (const map of ["hub-sitemap.xml", "demo/sitemap.xml"]) {
+  for (const [, loc] of readFileSync(join(dist, map), "utf8").matchAll(/<loc>([^<]*)<\/loc>/g)) {
+    if (!indexable.has(loc)) throw new Error(`${map} lists ${loc}, which is not an indexable page of this build`);
+  }
+}
+console.log(`check-dist: ${pages.length} pages, ${NOINDEX.size} noindex on purpose, sitemaps list only indexable pages`);
