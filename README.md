@@ -73,7 +73,8 @@ screenshots and icons from clones beside this one (at whatever they have
 checked out):
 
 ```sh
-node -e 'const {execSync}=require("child_process");const o={};for(const r of ["matty","bonsai","gpuicn","gpui-icons"])o[r]=JSON.parse(execSync(`gh api repos/karyalabs/${r}/releases?per_page=100`));require("fs").writeFileSync("/tmp/releases.json",JSON.stringify(o))'
+node -e 'const {execSync}=require("child_process");const o={};for(const r of ["matty","bonsai","gpuicn","gpui-icons"])o[r]=JSON.parse(execSync(`gh api repos/karyalabs/${r}/releases?per_page=100`,{maxBuffer:1<<28}));require("fs").writeFileSync("/tmp/releases.json",JSON.stringify(o))'
+bun run stage
 node scripts/prebuild.mjs --releases /tmp/releases.json --repos ..
 bunx astro build && node scripts/check-dist.mjs
 ```
