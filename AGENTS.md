@@ -22,3 +22,26 @@
   gets before and after screenshots, light and dark, as an artifact on the
   pull request (`scripts/pr-screenshots.py --repo karyalabs/karyalabs.dev` in
   `karyalabs/matty`).
+
+## Commands
+
+| To | Run |
+| --- | --- |
+| install | `bun install --frozen-lockfile` |
+| type check | `bun run check` |
+| build (reads releases and screenshots from GitHub) | `bun run build` |
+| test the Worker's answers (after a build) | `bun run test` |
+| serve on http://localhost:8787 (after a build) | `bun run preview` |
+
+When the build cannot reach the GitHub API, save the releases with `gh` and
+build from clones beside this one (`matty`, `bonsai`, `gpuicn`,
+`gpui-icons` and `assets`). This is for local checks only, so never deploy
+it: screenshots come from whatever each clone has checked out, gpui-icons
+loses its extra facts, and Kata (not in the list below) shows no version.
+
+```sh
+node -e 'const {execSync}=require("child_process");const o={};for(const r of ["matty","bonsai","gpuicn","gpui-icons"])o[r]=JSON.parse(execSync(`gh api repos/karyalabs/${r}/releases?per_page=100`,{maxBuffer:1<<26}));require("fs").writeFileSync("/tmp/releases.json",JSON.stringify(o))'
+bun run stage
+node scripts/prebuild.mjs --releases /tmp/releases.json --repos ..
+bunx astro build && node scripts/check-dist.mjs
+```
