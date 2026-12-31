@@ -13,4 +13,4 @@ const { p, full = false } = Astro.props as { p: Project; full?: boolean }
 {p.play === "purge" && <Purge />}
 {p.play === "themes" && <Themes shot={p.shots[0]} flight={flight[p.slug]} />}
 {p.play === "icons" && <Icons full={full} />}
-{p.play === "list" && <List />}
+{p.play === "list" && <List full={full} />}

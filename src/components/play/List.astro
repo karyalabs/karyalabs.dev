@@ -8,10 +8,13 @@ const rows = [
   { id: "mesa", name: "Mesa" },
   { id: "nova", name: "Nova" },
 ]
+// On a project's own page the card follows the h1, so its headings are h2.
+const { full = false } = Astro.props as { full?: boolean }
+const H = full ? "h2" : "h3"
 ---
 <div class="sel" data-list>
   <div class="sel-list">
-    <h3 id="sel-title">Projects</h3>
+    <H id="sel-title">Projects</H>
     <ul role="listbox" tabindex="0" aria-multiselectable="true" aria-labelledby="sel-title" aria-describedby="sel-help" data-rows>
       {rows.map((r) => (
         <li role="option" id={`sel-${r.id}`} data-id={r.id} aria-selected="false" aria-disabled={r.archived ? "true" : undefined}>
@@ -24,7 +27,7 @@ const rows = [
     <p class="fineprint" id="sel-help">Click rows, or use <kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Space</kbd>. Hold <kbd>Shift</kbd> for a range.</p>
   </div>
   <div class="sel-inspect">
-    <h3>What the controller knows</h3>
+    <H>What the controller knows</H>
     <dl>
       <dt>Selected</dt><dd data-out="selected">none</dd>
       <dt>Active</dt><dd data-out="active">none</dd>

@@ -277,7 +277,7 @@ a.who:hover { text-decoration: underline; }
 
 /* Cards that hold something to try */
 .race, .purge, .sel { background: var(--card); color: var(--ink); border-radius: 18px; box-shadow: 0 0 0 1px rgb(17 17 20 / .08), 0 34px 80px -24px rgb(0 0 0 / .5); }
-.race h3, .sel h3 { font-size: 19px; letter-spacing: -.015em; line-height: 1.25; }
+.race h3, .sel :is(h2, h3) { font-size: 19px; letter-spacing: -.015em; line-height: 1.25; }
 .field .race .btn:not(.ghost), .field .purge .btn, .field .sel .btn { background: var(--ink); color: var(--paper); }
 .field .race .btn:not(.ghost):hover, .field .purge .btn:hover, .field .sel .btn:hover { background: color-mix(in srgb, var(--ink) 86%, var(--paper)); }
 
