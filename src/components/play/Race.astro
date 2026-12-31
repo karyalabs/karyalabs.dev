@@ -2,11 +2,11 @@
 // Matty's measured times against Mattermost Desktop, replayed at true speed.
 // The figures and their conditions are the ones on karyalabs.dev/matty/#speed.
 const rows = [
-  { what: "First window", ours: 117, theirs: 450 },
-  { what: "Switch channel", ours: 50, theirs: 150 },
-  { what: "Open a 3,000-reply thread", ours: 67, theirs: 1400 },
+  { what: "First window", ours: 133, theirs: 483 },
+  { what: "Switch channel", ours: 75, theirs: 117 },
+  { what: "Open a 3,000-reply thread", ours: 100, theirs: 300 },
 ]
-const max = 1400
+const max = 483
 ---
 <div class="race" data-race>
   <div class="race-head">
@@ -30,6 +30,6 @@ const max = 1400
       </li>
     ))}
   </ul>
-  <p class="fineprint">Measured on 27 December 2026 on a Mac mini (M4) with 480,000 posts, both apps against the same server. Matty was built after 1.4.0 and Mattermost Desktop was 6.4.3. Matty had already fetched the thread's replies, as it does for a channel's newest message. <a href="https://github.com/karyalabs/matty/tree/master/bench">Run the benchmark yourself</a></p>
+  <p class="fineprint">One run each on the same server. Matty 1.0.0-rc.7 ran on a Mac mini (M4), Mattermost Desktop 6.3.2 on a faster MacBook Pro (M4 Max). <a href="https://github.com/karyalabs/matty/tree/master/bench">Run the benchmark yourself</a></p>
 </div>
 <script src="../../scripts/race.ts"></script>
