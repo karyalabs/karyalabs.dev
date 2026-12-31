@@ -17,6 +17,7 @@ with `<meta name="robots" content="noindex">`; none of these Workers sends an
 | --- | --- | --- |
 | `karyalabs.dev/matty/app/` and `demo.karyalabs.dev/matty/` | `crates/matty-web/web/index.html` in Matty | The web app: one canvas and "Loading Matty…", with no text to index. Both addresses serve the same file. Search should land on `karyalabs.dev/matty/`. Set on purpose in karyalabs/matty#1961. |
 | The web app's `signed-in` page | `crates/matty-web/web/signed-in.html` in Matty | Where single sign-on returns to. Nothing to read. |
+| `karyalabs.dev/gpuicn/demo/` | `site/index.html` in gpuicn | The canvas the site's previews run in: no text, no canonical. Search should land on the pages that embed it. |
 | `karyalabs.dev/matty/stats` | `site/public/stats.html` in Matty | Download and usage counts drawn by a script. Public, but not a page to arrive at from search. |
 | `karyalabs.dev/404/`, `karyalabs.dev/matty/404`, `karyalabs.dev/gpuicn/404/` | `src/pages/404.astro` here, `site/public/404.html` in Matty, `web/src/pages/404.astro` in gpuicn | The "not found" page also answers 200 at its own address, because it is a file in `dist/`. A missing address still answers 404. |
 | The staging copy on workers.dev | `staging/worker.js` here (`X-Robots-Tag: noindex, nofollow`) | A preview of unmerged work. It has no route on karyalabs.dev. |
@@ -40,10 +41,7 @@ open the report to see which ones it means.
 - Every indexed page in a sitemap names itself in `<link rel="canonical">`, and old
   addresses (`matty.karyalabs.dev`, `ui.jha.sh`, `ui.imajha.com`,
   `karyalabs.dev/demo/`) answer 301 to the new one.
-- Not in a sitemap but indexable: `karyalabs.dev/matty/privacy`, and
-  `karyalabs.dev/gpuicn/demo/` (`site/index.html` in gpuicn), the canvas the
-  previews run in, which has no canonical and no text. It is a candidate for
-  noindex, for the same reason as Matty's web app.
+- Not in a sitemap but indexable: `karyalabs.dev/matty/privacy`.
 - JSON the pages load (`search.json`, `icons.json`, `/matty/api/*`,
   `/gpuicn/r/*`) carries no robots header. Nothing links to it as a page.
 
