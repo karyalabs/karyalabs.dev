@@ -13,8 +13,10 @@ interface Props {
   social?: Project["social"]
   /** "demos", or the slug of the project the page is about. */
   current?: string
+  /** Keeps the page out of search engines (INDEXING.md). It then names no canonical address. */
+  noindex?: boolean
 }
-const { title, description, url, current, social } = Astro.props
+const { title, description, url, current, social, noindex = false } = Astro.props
 const HOME = "https://karyalabs.dev"
 const image = social && new URL(social.image, HOME).href
 ---
@@ -28,7 +30,7 @@ const image = social && new URL(social.image, HOME).href
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">
-<link rel="canonical" href={url}>
+{noindex ? <meta name="robots" content="noindex"> : <link rel="canonical" href={url}>}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
