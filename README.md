@@ -46,9 +46,9 @@ That's all. Versions and dates come from the project's GitHub releases at
 build time. To give the project its own site later, deploy a Worker with the
 route `karyalabs.dev/<slug>*` from its repository; nothing here changes.
 
-To have the hub rebuild as soon as a project releases, add this step to the
-end of that project's release workflow, with a token that can dispatch to
-this repository:
+The release workflows of Matty, Bonsai, gpuicn and gpui-icons end with a `hub`
+job that asks the hub to rebuild as soon as a release is out. For a new
+project, copy that job. It runs this:
 
 ```yaml
 - run: gh api repos/karyalabs/karyalabs.dev/dispatches -f event_type=project-released
@@ -56,7 +56,10 @@ this repository:
     GH_TOKEN: ${{ secrets.KARYA_DISPATCH_TOKEN }}
 ```
 
-Without it, the daily build picks the release up.
+`KARYA_DISPATCH_TOKEN` is an organization secret holding a fine-grained token
+for this repository only, with **Contents: Read and write**, shared with the
+releasing repositories. Until it exists the job only leaves a notice, and the
+daily build picks the release up.
 
 ## Build and run locally
 
