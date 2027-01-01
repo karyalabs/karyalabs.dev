@@ -50,7 +50,8 @@ open the report to see which ones it means.
 `bun run build` fails here if a hub page other than the 404 has a robots tag,
 if a page's canonical isn't its own address, or if a sitemap lists an address
 that isn't an indexable page (`scripts/check-dist.mjs`). Matty has the same
-check for its site in `site/indexing.test.mjs`. gpuicn has none yet.
+check for its site in `site/indexing.test.mjs`. gpuicn has it in
+`web/scripts/check-indexing.mjs`, run by its website's build.
 
 For one address, as a crawler sees it:
 
