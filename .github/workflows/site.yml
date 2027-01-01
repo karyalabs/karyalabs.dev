@@ -22,24 +22,12 @@ concurrency:
   group: site-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Jobs run on Karya's self-hosted runners when the organization variable
+# KARYA_LINUX_RUNNER holds a runs-on value as JSON, as in Bonsai. Pull
+# requests from forks, and an unset variable, use GitHub's.
 jobs:
-  runners:
-    # The organization's runner variable holds a runs-on value such as
-    # ["self-hosted","Linux","X64","matty"]. Unset, or for a pull request
-    # from a fork, the jobs get GitHub's runners.
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      linux: ${{ steps.pick.outputs.linux }}
-    steps:
-      - id: pick
-        uses: karyalabs/.github/actions/pick-runners@v1
-        with:
-          linux: ${{ vars.KARYA_LINUX_RUNNER }}
-
   build:
-    needs: runners
-    runs-on: ${{ fromJSON(needs.runners.outputs.linux) }}
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.KARYA_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -62,7 +50,9 @@ jobs:
         run: bun run build
       - name: Check the Worker's answers
         run: bun run test
-      - uses: actions/upload-artifact@v4
+      # Only the deploy job reads it, and pull requests don't deploy.
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
         with:
           name: site-dist
           path: dist
@@ -72,9 +62,9 @@ jobs:
 
   deploy:
     name: deploy karyalabs.dev
-    needs: [runners, build]
+    needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ${{ fromJSON(needs.runners.outputs.linux) }}
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.KARYA_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 10
     env:
       # Set once for the organization: the token as a secret, the account ID
