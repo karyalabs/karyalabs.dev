@@ -6,7 +6,9 @@ import { loadProjects } from "./registry.mjs"
 
 export type Link = { label: string; href: string }
 export type Release = { iconFacts?: { label: string; value: string }[]; tag: string; version: string; date: string; url: string; prerelease: boolean; summary: string; files: { name: string; size: number }[] }
-export type Shot = { id: string; alt: string; title?: string; text?: string; base: string; dark: boolean; width: number; height: number; widths: number[] }
+/** One theme of a screenshot, at every width the prebuild made. */
+export type Picture = { src: string; srcset: string }
+export type Shot = { id: string; alt: string; title?: string; text?: string; width: number; height: number; light: Picture; dark?: Picture }
 export type Project = {
   slug: string; name: string; repo: string; kind: "app" | "library"
   sitemap?: boolean

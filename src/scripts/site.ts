@@ -56,7 +56,7 @@ for (const tour of $$<HTMLElement>("[data-tour]")) {
 
 // Search: every project, page and release, and the icons by name.
 type Item = { t: string; s: string; u: string; k: string; i?: string; w?: string }
-type Icon = [string, string, string, string]
+type Icon = [name: string, rust: string, words: string]
 const dialog = $<HTMLDialogElement>("[data-search]")
 const input = dialog && $<HTMLInputElement>("input", dialog)
 const list = dialog && $<HTMLUListElement>("ul", dialog)
@@ -68,7 +68,7 @@ if (dialog && input && list && empty) {
   let active = 0
   const load = () => (loading ??= Promise.all([
     fetch("/search.json").then((r) => r.json()).then((d) => { items = d }),
-    fetch("/icons.json").then((r) => r.json()).then((d) => { icons = d }).catch(() => {}),
+    fetch("/icon-names.json").then((r) => r.json()).then((d) => { icons = d }).catch(() => {}),
   ]).then(render, () => { loading = undefined; empty.hidden = false; empty.textContent = "Search didn't load. Check your connection and try again." }))
 
   const score = (text: string, words: string, q: string) => {

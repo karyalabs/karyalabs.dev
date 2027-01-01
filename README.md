@@ -88,12 +88,20 @@ bunx astro build && node scripts/check-dist.mjs
   [`src/stage/`](src/stage/README.md). `src/scripts/motion.ts` loads it from
   `/stage/1/stage.js` once a page is idle; the Matty and gpuicn sites load the
   same file. Every page is complete without it.
-- `/search.json` (built from the registry and releases) and `/icons.json`
-  (every icon in the gpui-icons release) feed the site search and the icon
-  finder. Both load on first use. `karyalabs.dev/gpui-icons/?q=arrow` opens
+- `/search.json` (built from the registry and releases) and `/icon-names.json`
+  feed the site search, and `/icons.json` (every icon in the gpui-icons release,
+  with its shapes) the icon finder. They load on first use. `karyalabs.dev/gpui-icons/?q=arrow` opens
   the finder with a search done.
 - The numbers in `src/components/play/Race.astro` are the ones on
   <https://karyalabs.dev/matty/#speed>. Change both together.
+
+## Caching
+
+`worker.js` sets it. Files with a hash or a version in their name (`_astro/`,
+`shots/v/`, `fonts/`) are kept for a year, icons and the JSON files are shown
+from the browser's copy while it checks for a new one, and everything else is
+checked each time. `public/prefetch.json` lets browsers with speculation rules
+fetch a page of this site when the pointer rests on its link.
 
 ## Deploy
 

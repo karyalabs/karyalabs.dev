@@ -11,7 +11,7 @@
 
 const DEMO_HOST = "demo.karyalabs.dev"
 // Files the pages load from their own host, on either host.
-const SHARED = /^\/(fonts|icons|shots|stage|_astro)\/|^\/(search\.json|icons\.json|favicon\.svg|favicon\.ico|apple-touch-icon\.png)$/
+const SHARED = /^\/(fonts|icons|shots|stage|_astro)\/|^\/((search|icons|icon-names)\.json|favicon\.svg|favicon\.ico|apple-touch-icon\.png)$/
 
 // Cloudflare doesn't apply a _headers file to responses that go through a
 // Worker, and with run_worker_first every response does, so the headers are
@@ -27,12 +27,22 @@ const SECURITY = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 }
 // Files whose names change when their content does.
-const IMMUTABLE = /^\/(fonts|_astro)\//
+const IMMUTABLE = /^\/(fonts|_astro|shots\/v)\//
+// Files that keep their name: shown from the browser's copy at once, which it
+// then checks in the background.
+const RELAXED = /^\/icons\/|^\/(search|icons|icon-names)\.json$/
+// Which links a browser that knows speculation rules may fetch when a pointer
+// rests on them, so the next page opens without a wait.
+const PREFETCH = "/prefetch.json"
 
 function withHeaders(res, url) {
   const out = new Response(res.body, res)
   for (const [k, v] of Object.entries(SECURITY)) out.headers.set(k, v)
-  if (IMMUTABLE.test(url.pathname) && res.ok) out.headers.set("Cache-Control", "public, max-age=31536000, immutable")
+  if (!res.ok) return out
+  if (IMMUTABLE.test(url.pathname)) out.headers.set("Cache-Control", "public, max-age=31536000, immutable")
+  if (RELAXED.test(url.pathname)) out.headers.set("Cache-Control", "public, max-age=600, stale-while-revalidate=86400")
+  if (url.pathname === PREFETCH) out.headers.set("Content-Type", "application/speculationrules+json")
+  else if (url.hostname !== DEMO_HOST && res.headers.get("Content-Type")?.startsWith("text/html")) out.headers.set("Speculation-Rules", `"${PREFETCH}"`)
   return out
 }
 
