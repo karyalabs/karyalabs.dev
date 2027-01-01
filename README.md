@@ -107,8 +107,9 @@ fetch a page of this site when the pointer rests on its link.
 
 `.github/workflows/site.yml` builds every pull request, and builds and
 deploys from `main` on push, on a `project-released` dispatch, daily, and by
-hand. Builds run on the organization's self-hosted Linux runner when the
-`KARYA_LINUX_RUNNER` variable is set, and on GitHub's runners otherwise.
+hand. Pull requests build on GitHub's runners. Everything else runs on the
+organization's self-hosted Linux runner when the `KARYA_LINUX_RUNNER` variable
+is set, and on GitHub's runners otherwise.
 
 The deploy needs the organization secret `CLOUDFLARE_API_TOKEN` and the
 organization variable `CLOUDFLARE_ACCOUNT_ID`. The token needs **Workers Scripts: Edit** on the

@@ -23,12 +23,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Jobs run on Karya's self-hosted runners when the organization variable
-# KARYA_LINUX_RUNNER holds a runs-on value as JSON, as in Bonsai. Pull
-# requests from forks, and an unset variable, use GitHub's.
+# KARYA_LINUX_RUNNER holds a runs-on value as JSON, as in Bonsai. An unset
+# variable uses GitHub's. So do pull requests: this build takes half a minute
+# and waited up to 28 for the shared machine.
 jobs:
   build:
-    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.KARYA_LINUX_RUNNER || '"ubuntu-latest"') }}
-    timeout-minutes: 15
+    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.KARYA_LINUX_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
