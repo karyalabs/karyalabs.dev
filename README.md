@@ -97,8 +97,8 @@ bunx astro build && node scripts/check-dist.mjs
 
 ## Caching
 
-`worker.js` sets it. Files with a hash or a version in their name (`_astro/`,
-`shots/v/`, `fonts/`) are kept for a year, icons and the JSON files are shown
+`worker.js` sets it. Files whose name changes with their content (`_astro/`,
+`shots/v/`, and `fonts/` by hand) are kept for a year, icons and the JSON files are shown
 from the browser's copy while it checks for a new one, and everything else is
 checked each time. `public/prefetch.json` lets browsers with speculation rules
 fetch a page of this site when the pointer rests on its link.

@@ -1,5 +1,5 @@
 // What site search looks through; src/scripts/site.ts fetches it when the
-// search opens. Icons come from /icons.json.
+// search opens. Icons come from /icon-names.json.
 import { projects, allReleases, longDate, DEMO_HOST } from "../lib/data"
 
 const HOME = "https://karyalabs.dev"

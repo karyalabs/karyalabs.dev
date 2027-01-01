@@ -65,12 +65,13 @@ if (dialog && input && list && empty) {
   let items: Item[] = []
   let icons: Named[] = []
   let loading: Promise<void> | undefined
+  let partial = false
   let active = 0
   const get = (file: string) => fetch(file).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() })
-  // Either file that didn't load is asked for again at the next key or opening.
+  // Without the pages, each key asks again; without the icons, the next opening does.
   const load = () => (loading ??= Promise.all([
     items.length || get("/search.json").then((d) => { items = d }),
-    icons.length || get("/icon-names.json").then((d) => { icons = d }).catch(() => { loading = undefined }),
+    icons.length || get("/icon-names.json").then((d) => { icons = d }).catch(() => { partial = true }),
   ]).then(render, () => { loading = undefined; empty.hidden = false; empty.textContent = "Search didn't load. Check your connection and type again." }))
 
   const score = (text: string, words: string, q: string) => {
@@ -125,7 +126,7 @@ if (dialog && input && list && empty) {
     if (!results.length) empty!.textContent = `Nothing matches "${input!.value.trim()}".`
     mark(0)
   }
-  const open = () => { input.value = ""; dialog.showModal(); input.focus(); if (items.length) render(); load() }
+  const open = () => { input.value = ""; dialog.showModal(); input.focus(); if (items.length) render(); if (partial) { partial = false; loading = undefined } load() }
   for (const b of $$<HTMLButtonElement>("[data-search-open]")) {
     b.hidden = false
     b.addEventListener("click", open)

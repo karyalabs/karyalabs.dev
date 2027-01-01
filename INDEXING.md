@@ -42,7 +42,7 @@ open the report to see which ones it means.
   addresses (`matty.karyalabs.dev`, `ui.jha.sh`, `ui.imajha.com`,
   `karyalabs.dev/demo/`) answer 301 to the new one.
 - Not in a sitemap but indexable: `karyalabs.dev/matty/privacy`.
-- JSON the pages load (`search.json`, `icons.json`, `/matty/api/*`,
+- JSON the pages load (`search.json`, `icons.json`, `icon-names.json`, `/matty/api/*`,
   `/gpuicn/r/*`) carries no robots header. Nothing links to it as a page.
 
 ## Checking

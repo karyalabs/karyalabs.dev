@@ -9,6 +9,8 @@ const dist = new URL("../dist/", import.meta.url).pathname
 const ASSETS = {
   async fetch(input) {
     const url = new URL(input.url ?? input)
+    // What Cloudflare answers for a copy that is still right.
+    if (input.headers?.has("If-None-Match")) return new Response(null, { status: 304, headers: { "Cache-Control": "public, max-age=0, must-revalidate" } })
     let path = decodeURIComponent(url.pathname)
     const file = join(dist, path)
     if (existsSync(file) && statSync(file).isFile()) return new Response(readFileSync(file), { headers: path.endsWith(".json") ? { "Content-Type": "application/json" } : {} })
@@ -87,7 +89,14 @@ for (const [url, status, expect] of cases) {
   if (!ok || !secure) failed++
   console.log(`${ok && secure ? "ok  " : "FAIL"} ${url} -> ${res.status} ${where}${secure ? "" : " (security headers missing)"}`)
 }
+// A browser takes over the headers of a 304, so it needs the same ones.
+for (const [path, expect] of [["/icons/matty.svg", RELAXED], [shot, YEAR], ["/", "must-revalidate"]]) {
+  const res = await worker.fetch(new Request(`https://karyalabs.dev${path}`, { headers: { "If-None-Match": '"x"' } }), { ASSETS })
+  const ok = res.status === 304 && res.headers.get("Cache-Control").includes(expect)
+  if (!ok) failed++
+  console.log(`${ok ? "ok  " : "FAIL"} ${path} unchanged -> ${res.status} ${res.headers.get("Cache-Control")}`)
+}
 if (failed) {
-  console.error(`${failed} of ${cases.length + headers.length} failed`)
+  console.error(`${failed} of ${cases.length + headers.length + 3} failed`)
   process.exit(1)
 }

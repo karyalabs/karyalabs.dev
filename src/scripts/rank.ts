@@ -4,7 +4,7 @@ export type Named = [name: string, rust: string, words: string, ...shapes: strin
 /** The icons every word of the query is in, the best match first. */
 export function rank<T extends Named>(icons: T[], query: string): T[] {
   const words = query.toLowerCase().trim().split(/[\s-]+/).filter(Boolean)
-  if (!words.length) return icons
+  if (!words.length) return []
   const scored: [number, T][] = []
   for (const icon of icons) {
     const parts = icon[0].split("-")

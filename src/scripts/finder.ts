@@ -66,7 +66,7 @@ for (const box of document.querySelectorAll<HTMLElement>("[data-finder]")) {
     try {
       const icons = await load()
       if (mine !== run) return
-      results = rank(icons, query)
+      results = query ? rank(icons, query) : icons
       grid.replaceChildren()
       add()
       if (query) enlarge(grid.querySelector("button"))
@@ -85,7 +85,11 @@ for (const box of document.querySelectorAll<HTMLElement>("[data-finder]")) {
   q.addEventListener("input", () => {
     update()
     // The address follows, so a search can be shared and is there on the way back.
-    if (full) history.replaceState(history.state, "", q.value.trim() ? `?${new URLSearchParams({ q: q.value.trim() })}` : location.pathname)
+    if (!full) return
+    const to = new URL(location.href)
+    if (q.value.trim()) to.searchParams.set("q", q.value.trim())
+    else to.searchParams.delete("q")
+    history.replaceState(history.state, "", to)
   })
   q.addEventListener("focus", () => { load().catch(() => {}) }, { once: true })
 
@@ -133,10 +137,15 @@ for (const box of document.querySelectorAll<HTMLElement>("[data-finder]")) {
   })
 
   // karyalabs.dev/gpui-icons/?q=arrow opens with the search done.
-  const asked = full && new URLSearchParams(location.search).get("q")
-  if (asked) {
+  const ask = () => {
+    const asked = new URLSearchParams(location.search).get("q") ?? ""
+    if (asked === q.value.trim()) return
     q.value = asked
     update()
+  }
+  if (full) {
+    ask()
+    addEventListener("popstate", ask)
   }
 }
 

@@ -38,7 +38,8 @@ const PREFETCH = "/prefetch.json"
 function withHeaders(res, url) {
   const out = new Response(res.body, res)
   for (const [k, v] of Object.entries(SECURITY)) out.headers.set(k, v)
-  if (!res.ok) return out
+  // A 304 too: the browser keeps the headers it brings.
+  if (!res.ok && res.status !== 304) return out
   if (IMMUTABLE.test(url.pathname)) out.headers.set("Cache-Control", "public, max-age=31536000, immutable")
   if (RELAXED.test(url.pathname)) out.headers.set("Cache-Control", "public, max-age=600, stale-while-revalidate=86400")
   if (url.pathname === PREFETCH) out.headers.set("Content-Type", "application/speculationrules+json")
