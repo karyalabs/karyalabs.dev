@@ -2,10 +2,24 @@
    project brings a full-width field in its own icon's colours (`field` in
    projects.toml). The hub itself has no accent colour. */
 
-@font-face { font-family: "Geist"; font-weight: 400; font-display: swap; src: url("/fonts/Geist-Regular.woff2") format("woff2"); unicode-range: U+0000-024F, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-21FF, U+2212, U+2215; }
-@font-face { font-family: "Geist"; font-weight: 500; font-display: swap; src: url("/fonts/Geist-Medium.woff2") format("woff2"); unicode-range: U+0000-024F, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-21FF, U+2212, U+2215; }
-@font-face { font-family: "Geist"; font-weight: 600; font-display: swap; src: url("/fonts/Geist-SemiBold.woff2") format("woff2"); unicode-range: U+0000-024F, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-21FF, U+2212, U+2215; }
-@font-face { font-family: "Geist Mono"; font-weight: 400; font-display: swap; src: url("/fonts/GeistMono-Regular.woff2") format("woff2"); unicode-range: U+0000-024F, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-21FF, U+2212, U+2215; }
+/* Each weight is two files: the letters the pages use, preloaded, and the
+   rest, which a browser fetches only for a page that needs one of them. */
+@font-face { font-family: "Geist"; font-weight: 400; font-display: swap; src: url("/fonts/Geist-Regular-latin.woff2") format("woff2"); unicode-range: U+0020-00FF, U+0101, U+02DC, U+2010-2027, U+2030-203A, U+20AC, U+2122, U+2190-2193, U+2212; }
+@font-face { font-family: "Geist"; font-weight: 500; font-display: swap; src: url("/fonts/Geist-Medium-latin.woff2") format("woff2"); unicode-range: U+0020-00FF, U+0101, U+02DC, U+2010-2027, U+2030-203A, U+20AC, U+2122, U+2190-2193, U+2212; }
+@font-face { font-family: "Geist"; font-weight: 600; font-display: swap; src: url("/fonts/Geist-SemiBold-latin.woff2") format("woff2"); unicode-range: U+0020-00FF, U+0101, U+02DC, U+2010-2027, U+2030-203A, U+20AC, U+2122, U+2190-2193, U+2212; }
+@font-face { font-family: "Geist Mono"; font-weight: 400; font-display: swap; src: url("/fonts/GeistMono-Regular-latin.woff2") format("woff2"); unicode-range: U+0020-00FF, U+0101, U+02DC, U+2010-2027, U+2030-203A, U+20AC, U+2122, U+2190-2193, U+2212; }
+@font-face { font-family: "Geist"; font-weight: 400; font-display: swap; src: url("/fonts/Geist-Regular.woff2") format("woff2"); unicode-range: U+0100, U+0102-024F, U+02C6, U+02DA, U+2000-200F, U+2028-202F, U+203B-206F, U+2194-21FF, U+2215; }
+@font-face { font-family: "Geist"; font-weight: 500; font-display: swap; src: url("/fonts/Geist-Medium.woff2") format("woff2"); unicode-range: U+0100, U+0102-024F, U+02C6, U+02DA, U+2000-200F, U+2028-202F, U+203B-206F, U+2194-21FF, U+2215; }
+@font-face { font-family: "Geist"; font-weight: 600; font-display: swap; src: url("/fonts/Geist-SemiBold.woff2") format("woff2"); unicode-range: U+0100, U+0102-024F, U+02C6, U+02DA, U+2000-200F, U+2028-202F, U+203B-206F, U+2194-21FF, U+2215; }
+@font-face { font-family: "Geist Mono"; font-weight: 400; font-display: swap; src: url("/fonts/GeistMono-Regular.woff2") format("woff2"); unicode-range: U+0100, U+0102-024F, U+02C6, U+02DA, U+2000-200F, U+2028-202F, U+203B-206F, U+2194-21FF, U+2215; }
+/* What shows until Geist arrives: a system font stretched to Geist's width and
+   height, so that the words don't move when it does (fonts/README.md). */
+@font-face { font-family: "Geist Fallback"; font-weight: 400; src: local("Arial"), local("Liberation Sans"); size-adjust: 102.42%; ascent-override: 98.13%; descent-override: 28.80%; line-gap-override: 0%; unicode-range: U+0020-00FF, U+0101, U+02DC, U+2010-2027, U+2030-203A, U+20AC, U+2122, U+2190-2193, U+2212; }
+@font-face { font-family: "Geist Fallback"; font-weight: 500; src: local("Arial"), local("Liberation Sans"); size-adjust: 104.84%; ascent-override: 95.86%; descent-override: 28.14%; line-gap-override: 0%; unicode-range: U+0020-00FF, U+0101, U+02DC, U+2010-2027, U+2030-203A, U+20AC, U+2122, U+2190-2193, U+2212; }
+@font-face { font-family: "Geist Fallback"; font-weight: 600; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); size-adjust: 99.91%; ascent-override: 100.59%; descent-override: 29.53%; line-gap-override: 0%; unicode-range: U+0020-00FF, U+0101, U+02DC, U+2010-2027, U+2030-203A, U+20AC, U+2122, U+2190-2193, U+2212; }
+@font-face { font-family: "Geist Fallback Android"; font-weight: 400; src: local("Roboto"), local("Roboto-Regular"); size-adjust: 102.89%; ascent-override: 97.68%; descent-override: 28.67%; line-gap-override: 0%; unicode-range: U+0020-00FF, U+0101, U+02DC, U+2010-2027, U+2030-203A, U+20AC, U+2122, U+2190-2193, U+2212; }
+@font-face { font-family: "Geist Fallback Android"; font-weight: 500; src: local("Roboto Medium"), local("Roboto-Medium"); size-adjust: 104.37%; ascent-override: 96.29%; descent-override: 28.26%; line-gap-override: 0%; unicode-range: U+0020-00FF, U+0101, U+02DC, U+2010-2027, U+2030-203A, U+20AC, U+2122, U+2190-2193, U+2212; }
+@font-face { font-family: "Geist Fallback Android"; font-weight: 600; src: local("Roboto Bold"), local("Roboto-Bold"); size-adjust: 105.95%; ascent-override: 94.86%; descent-override: 27.84%; line-gap-override: 0%; unicode-range: U+0020-00FF, U+0101, U+02DC, U+2010-2027, U+2030-203A, U+20AC, U+2122, U+2190-2193, U+2212; }
 /* Only the five glyphs of कार्य (fonts/README.md). */
 @font-face { font-family: "Karya Devanagari"; font-weight: 500; font-display: swap; src: url("/fonts/NotoSansDevanagari-karya-500.woff2") format("woff2"); unicode-range: U+915, U+92F-930, U+93E, U+94D; }
 
@@ -21,7 +35,7 @@
   --card: #ffffff;
   --bad: #b3261e;
   --good: #0f7a45;
-  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: "Geist", "Geist Fallback", "Geist Fallback Android", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --deva: "Karya Devanagari", "Kohinoor Devanagari", "Devanagari Sangam MN", "Nirmala UI", sans-serif;
   --r: 12px;
@@ -90,7 +104,8 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 5px; text-align: cente
 .nav-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 15px; }
 .search-open { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 8px 0 12px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink-2); cursor: pointer; }
 .search-open:hover { background: color-mix(in srgb, var(--ink) 14%, transparent); color: var(--ink); }
-.search-open[hidden] { display: none; }
+/* Its place is kept until the script shows it, so the bar doesn't move. */
+.search-open[hidden] { visibility: hidden; }
 .search-open .i { width: 17px; height: 17px; }
 .search-open kbd { font-size: 12px; color: var(--ink-2); margin-left: 6px; }
 .menu { display: none; position: relative; }
@@ -153,7 +168,7 @@ main .wrap, footer .wrap { position: relative; z-index: 2; }
 /* Its place is kept until it shows, and it leaves no gap where it never will. */
 .motion[hidden] { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .motion { display: none; } }
-@media (scripting: none) { .motion { display: none; } }
+@media (scripting: none) { .motion, .search-open[hidden] { display: none; } }
 .motion i { display: block; width: var(--cube); height: var(--cube); transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3, 1.5, .5, 1); }
 .motion[aria-label^="Pause"] i { transform: rotateX(16deg) rotateY(-26deg) rotateZ(-3deg); }
 .motion b { position: absolute; inset: 0; border-radius: 3px; backface-visibility: hidden; background: color-mix(in srgb, currentColor 84%, #fff); transform: translateZ(calc(var(--cube) / 2)); }
