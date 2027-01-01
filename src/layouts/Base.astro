@@ -80,8 +80,8 @@ const image = social && new URL(social.image, HOME).href
       <details class="menu">
         <summary aria-label="Menu"><Icon name="menu" /></summary>
         <nav aria-label="Main, small screens">
-          {projects.map((p) => <a href={`${HOME}/${p.slug}/`}><img src={`/icons/${p.icon}`} width="32" height="32" alt=""><span><b>{p.name}</b><small>{p.tagline.replace(/\.$/, "")}</small></span></a>)}
-          <a class="plain" href="https://demo.karyalabs.dev/">Demos</a>
+          {projects.map((p) => <a href={`${HOME}/${p.slug}/`} aria-current={current === p.slug ? "page" : undefined}><img src={`/icons/${p.icon}`} width="32" height="32" alt=""><span><b>{p.name}</b><small>{p.tagline.replace(/\.$/, "")}</small></span></a>)}
+          <a class="plain" href="https://demo.karyalabs.dev/" aria-current={current === "demos" ? "page" : undefined}>Demos</a>
           <a class="plain" href={`${HOME}/#releases`}>Releases</a>
           <a class="plain" href="https://github.com/karyalabs">GitHub</a>
         </nav>

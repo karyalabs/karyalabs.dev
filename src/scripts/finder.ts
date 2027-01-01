@@ -1,4 +1,6 @@
 // Finds a Lucide icon by name, alias or tag, and copies it.
+import { rank } from "./rank"
+
 type Icon = [name: string, rust: string, words: string, shapes: string]
 const NS = "http://www.w3.org/2000/svg"
 let all: Promise<Icon[]> | undefined
@@ -21,24 +23,6 @@ function draw(shapes: string) {
   return svg
 }
 const svgText = (shapes: string) => `<svg xmlns="${NS}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shapes}</svg>`
-
-function search(icons: Icon[], query: string) {
-  const words = query.toLowerCase().trim().split(/[\s-]+/).filter(Boolean)
-  if (!words.length) return icons
-  const scored: [number, Icon][] = []
-  for (const icon of icons) {
-    const parts = icon[0].split("-")
-    let total = 0
-    for (const w of words) {
-      const s = parts[0] === w ? 6 : parts.includes(w) ? 5 : parts.some((p) => p.startsWith(w)) ? 4 : icon[0].includes(w) ? 3
-        : ` ${icon[2]} `.includes(` ${w} `) ? 2 : icon[2].includes(w) ? 1 : 0
-      if (!s) { total = 0; break }
-      total += s
-    }
-    if (total) scored.push([total - parts.length / 10, icon])
-  }
-  return scored.sort((a, b) => b[0] - a[0]).map(([, i]) => i)
-}
 
 for (const box of document.querySelectorAll<HTMLElement>("[data-finder]")) {
   const q = box.querySelector<HTMLInputElement>("[data-finder-q]")!
@@ -82,7 +66,7 @@ for (const box of document.querySelectorAll<HTMLElement>("[data-finder]")) {
     try {
       const icons = await load()
       if (mine !== run) return
-      results = search(icons, query)
+      results = rank(icons, query)
       grid.replaceChildren()
       add()
       if (query) enlarge(grid.querySelector("button"))
@@ -98,7 +82,11 @@ for (const box of document.querySelectorAll<HTMLElement>("[data-finder]")) {
     if (results.length && grid.children[0] !== sample[0]) add()
     else update(true)
   })
-  q.addEventListener("input", () => update())
+  q.addEventListener("input", () => {
+    update()
+    // The address follows, so a search can be shared and is there on the way back.
+    if (full) history.replaceState(history.state, "", q.value.trim() ? `?${new URLSearchParams({ q: q.value.trim() })}` : location.pathname)
+  })
   q.addEventListener("focus", () => { load().catch(() => {}) }, { once: true })
 
   // The icon under the pointer or focus, large. On the stage it is built from
@@ -152,4 +140,3 @@ for (const box of document.querySelectorAll<HTMLElement>("[data-finder]")) {
   }
 }
 
-export {}

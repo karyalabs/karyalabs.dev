@@ -1,4 +1,5 @@
 import "./motion"
+import { rank, type Named } from "./rank"
 
 // On every page: copy buttons, the menu, the 404 address, the project tour
 // and search. The CSP allows no inline scripts and no HTML from strings.
@@ -13,7 +14,7 @@ if (navigator.clipboard) {
       navigator.clipboard.writeText(b.dataset.copy!).then(() => {
         b.textContent = "Copied"
         setTimeout(() => (b.textContent = "Copy"), 1400)
-      }, () => {})
+      }, () => getSelection()?.selectAllChildren(b.previousElementSibling!)) // Ready to copy by hand.
     })
   }
 }
@@ -56,20 +57,21 @@ for (const tour of $$<HTMLElement>("[data-tour]")) {
 
 // Search: every project, page and release, and the icons by name.
 type Item = { t: string; s: string; u: string; k: string; i?: string; w?: string }
-type Icon = [name: string, rust: string, words: string]
 const dialog = $<HTMLDialogElement>("[data-search]")
 const input = dialog && $<HTMLInputElement>("input", dialog)
 const list = dialog && $<HTMLUListElement>("ul", dialog)
 const empty = dialog && $<HTMLParagraphElement>("[data-search-empty]", dialog)
 if (dialog && input && list && empty) {
   let items: Item[] = []
-  let icons: Icon[] = []
+  let icons: Named[] = []
   let loading: Promise<void> | undefined
   let active = 0
+  const get = (file: string) => fetch(file).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() })
+  // Either file that didn't load is asked for again at the next key or opening.
   const load = () => (loading ??= Promise.all([
-    fetch("/search.json").then((r) => r.json()).then((d) => { items = d }),
-    fetch("/icon-names.json").then((r) => r.json()).then((d) => { icons = d }).catch(() => {}),
-  ]).then(render, () => { loading = undefined; empty.hidden = false; empty.textContent = "Search didn't load. Check your connection and try again." }))
+    items.length || get("/search.json").then((d) => { items = d }),
+    icons.length || get("/icon-names.json").then((d) => { icons = d }).catch(() => { loading = undefined }),
+  ]).then(render, () => { loading = undefined; empty.hidden = false; empty.textContent = "Search didn't load. Check your connection and type again." }))
 
   const score = (text: string, words: string, q: string) => {
     const t = text.toLowerCase()
@@ -83,9 +85,8 @@ if (dialog && input && list && empty) {
     if (!q) return items.filter((i) => i.k === "Project" || i.k === "Go to")
     const pages = items.map((i) => [score(i.t, `${i.s} ${i.w ?? ""}`.toLowerCase(), q), i] as const)
       .filter(([n]) => n).sort((a, b) => b[0] - a[0]).slice(0, 8).map(([, i]) => i)
-    const pics = q.length < 2 ? [] : icons.map((i) => [score(i[0], i[2], q), i] as const)
-      .filter(([n]) => n).sort((a, b) => b[0] - a[0]).slice(0, 5)
-      .map(([, i]) => ({ t: i[0], s: `LucideIcon::${i[1]}`, u: `https://karyalabs.dev/gpui-icons/?q=${i[0]}`, k: "Icon" }))
+    const pics = q.length < 2 ? [] : rank(icons, q).slice(0, 5)
+      .map((i) => ({ t: i[0], s: `LucideIcon::${i[1]}`, u: `https://karyalabs.dev/gpui-icons/?q=${i[0]}`, k: "Icon" }))
     return [...pages, ...pics]
   }
   const mark = (n: number) => {
@@ -124,7 +125,7 @@ if (dialog && input && list && empty) {
     if (!results.length) empty!.textContent = `Nothing matches "${input!.value.trim()}".`
     mark(0)
   }
-  const open = () => { input.value = ""; dialog.showModal(); input.focus(); if (items.length) render(); else load() }
+  const open = () => { input.value = ""; dialog.showModal(); input.focus(); if (items.length) render(); load() }
   for (const b of $$<HTMLButtonElement>("[data-search-open]")) {
     b.hidden = false
     b.addEventListener("click", open)
@@ -139,7 +140,7 @@ if (dialog && input && list && empty) {
       else open()
     }
   })
-  input.addEventListener("input", render)
+  input.addEventListener("input", () => { if (items.length) render(); load() })
   input.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); mark(active + 1) }
     if (e.key === "ArrowUp") { e.preventDefault(); mark(active - 1) }

@@ -65,8 +65,6 @@ export const allReleases = projects
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 /** "2026-11-15" → "Nov 15, 2026" */
 export const longDate = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}, ${d.slice(0, 4)}`
-/** "2026-11-15" → "Nov 15" */
-export const shortDate = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}`
 
 /** Inline style for a project's colour field (.field in site.css). */
 export const fieldStyle = (p: Project) => (p.field ? `--field:${p.field.bg};--on:${p.field.ink}` : undefined)
@@ -87,8 +85,5 @@ export const flight: Record<string, string> = {
 }
 /** Sprinkled through anything built in plain ink. */
 export const sparks = "#3d5afe,#ff4f7b,#1fa463,#e07a45"
-
-export const kindLabel = (p: Project) =>
-  [p.kind === "app" ? "App" : "Library", p.status && p.status[0].toUpperCase() + p.status.slice(1)].filter(Boolean).join(" · ")
 
 export const DEMO_HOST = "https://demo.karyalabs.dev"
