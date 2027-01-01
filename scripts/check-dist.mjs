@@ -6,12 +6,13 @@ import { join } from "node:path";
 import { loadProjects } from "../src/lib/registry.mjs";
 
 const dist = new URL("../dist/", import.meta.url).pathname;
-const need = ["index.html", "404.html", "demo/index.html", "demo/routes.json", "feed.xml", "sitemap.xml", "hub-sitemap.xml", "demo/sitemap.xml", "demo/robots.txt", "stage/1/stage.js"];
+const need = ["index.html", "404.html", "demo/index.html", "demo/routes.json", "feed.xml", "sitemap.xml", "hub-sitemap.xml", "demo/sitemap.xml", "demo/robots.txt", "stage/1/stage.js", "prefetch.json", "icon-names.json"];
 for (const p of loadProjects()) need.push(`${p.slug}/index.html`);
 const missing = need.filter((f) => !existsSync(join(dist, f)));
 
 const offsite = [];
 const inline = [];
+const broken = new Set();
 const walk = (dir) => {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
@@ -21,6 +22,8 @@ const walk = (dir) => {
       for (const m of html.matchAll(/<(?:script|link|img|source)\b[^>]*\b(?:src|href|srcset)="(https?:)?\/\/[^"]*"/g)) {
         if (!/rel="(?:canonical|alternate)"/.test(m[0])) offsite.push(`${path.slice(dist.length)}: ${m[0]}`);
       }
+      // Every screenshot a page names, at every width.
+      for (const [, src] of html.matchAll(/(\/shots\/[^\s",]+)/g)) if (!existsSync(join(dist, src))) broken.add(`${path.slice(dist.length)}: ${src}`);
       // The CSP in worker.js blocks inline scripts and event handlers.
       if (/<script(?![^>]*\bsrc=)[^>]*>|\son[a-z]+="/.test(html)) inline.push(path.slice(dist.length));
     }
@@ -28,9 +31,10 @@ const walk = (dir) => {
 };
 walk(dist);
 
-if (missing.length || offsite.length || inline.length) {
+if (missing.length || offsite.length || inline.length || broken.size) {
   for (const f of missing) console.error(`missing dist/${f}`);
   for (const f of offsite) console.error(`loads from another host: ${f}`);
+  for (const f of broken) console.error(`names a file that isn't there: ${f}`);
   for (const f of inline) console.error(`inline script, which the CSP blocks: ${f}`);
   process.exit(1);
 }

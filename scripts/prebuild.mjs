@@ -1,7 +1,8 @@
 // Fetches what the pages need from outside the repository, before
 // `astro build`: each project's latest GitHub releases (src/generated/
 // releases.json), its screenshots (public/shots/, with smaller copies for
-// phones and narrow columns) and gpui-icons' SVGs (public/icons.json).
+// phones and narrow columns) and gpui-icons' SVGs (public/icons.json,
+// and public/icon-names.json without the shapes).
 // The pages never call GitHub, so visitors make no third-party requests.
 //
 //   node scripts/prebuild.mjs                       fetch everything
@@ -15,6 +16,7 @@
 // the build; locally it warns and the pages leave versions out.
 import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, mkdtempSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -97,16 +99,16 @@ async function source(spec) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-// Writes public/shots/<slug>[-<id>]-<theme>[-<width>].webp and returns the
-// sizes for src/generated/shots.json. A project's first screenshot has no id
-// in its name: other READMEs link to /shots/<slug>-light.webp.
+// Writes public/shots/v/<slug>-<id>-<theme>-<width>.<hash>.webp, which browsers
+// may keep for good (worker.js), and returns src/generated/shots.json. A
+// project's first screenshot is also at /shots/<slug>-<theme>.webp, because
+// READMEs link to it there.
 async function fetchShots() {
   const dir = new URL("public/shots/", root);
   rmSync(dir, { recursive: true, force: true });
-  mkdirSync(dir, { recursive: true });
+  mkdirSync(new URL("v/", dir), { recursive: true });
   const out = {};
   await Promise.all(projects.flatMap((p) => p.shots.map(async (shot, i) => {
-    const base = i === 0 ? p.slug : `${p.slug}-${shot.id}`;
     const themes = shot.dark ? ["light", "dark"] : ["light"];
     try {
       const sizes = await Promise.all(themes.map(async (theme) => {
@@ -118,11 +120,20 @@ async function fetchShots() {
         const { width, height } = await image.metadata();
         const full = Math.min(width, 2000);
         const widths = [...WIDTHS.filter((w) => w < full), full];
-        await Promise.all(widths.map((w) => image.clone().resize(w).webp({ quality: 82 })
-          .toFile(new URL(`${base}-${theme}${w === full ? "" : `-${w}`}.webp`, dir).pathname)));
-        return { width: full, height: Math.round(height * full / width), widths };
+        const files = await Promise.all(widths.map(async (w) => {
+          const data = await image.clone().resize(w).webp({ quality: 82 }).toBuffer();
+          const name = `v/${p.slug}-${shot.id}-${theme}-${w}.${createHash("sha256").update(data).digest("hex").slice(0, 10)}.webp`;
+          writeFileSync(new URL(name, dir), data);
+          if (i === 0 && w === full) writeFileSync(new URL(`${p.slug}-${theme}.webp`, dir), data);
+          return `/shots/${name}`;
+        }));
+        return {
+          width: full, height: Math.round(height * full / width),
+          src: files.at(-1), srcset: files.map((f, n) => `${f} ${widths[n]}w`).join(", "),
+        };
       }));
-      out[`${p.slug}/${shot.id}`] = { base, dark: themes.length === 2, ...sizes[0] };
+      const [{ width, height }] = sizes;
+      out[`${p.slug}/${shot.id}`] = { width, height, ...Object.fromEntries(themes.map((t, n) => [t, { src: sizes[n].src, srcset: sizes[n].srcset }])) };
     } catch (e) {
       fail(`screenshot ${p.slug}/${shot.id}: ${e.message}`);
     }
@@ -155,10 +166,12 @@ async function fetchIcons(tag) {
       return [icon.canonical_name, icon.rust_name.replace("LucideIcon::", ""), words.join(" ").toLowerCase(), shapes];
     });
     writeFileSync(new URL("public/icons.json", root), JSON.stringify(list));
+    // Site search only names icons, so it leaves the shapes, most of the file, out.
+    writeFileSync(new URL("public/icon-names.json", root), JSON.stringify(list.map(([name, rust, words]) => [name, rust, words])));
     return list.length;
   } catch (e) {
     fail(`gpui-icons SVGs: ${e.message}`);
-    writeFileSync(new URL("public/icons.json", root), "[]");
+    for (const file of ["icons.json", "icon-names.json"]) writeFileSync(new URL(`public/${file}`, root), "[]");
     return 0;
   } finally {
     if (temp) rmSync(temp, { recursive: true, force: true });

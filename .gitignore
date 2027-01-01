@@ -5,6 +5,7 @@ dist/
 public/shots/
 src/generated/
 public/icons.json
+public/icon-names.json
 public/stage/
 staging/dist/
 staging/headers.json

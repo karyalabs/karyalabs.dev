@@ -6,7 +6,7 @@
 # version, because Cloudflare runs the most specific route. Versions and dates
 # come from the project's GitHub releases at build time; never type them here.
 #
-# Fields (src/lib/projects.ts checks them; the build fails on a mistake):
+# Fields (src/lib/registry.mjs checks them; the build fails on a mistake):
 #   slug        the path on both hosts; lowercase, unique, not reserved
 #   name        display name
 #   repo        owner/name on GitHub

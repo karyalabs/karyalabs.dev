@@ -12,7 +12,7 @@ const ROOT = pathToFileURL(`${process.cwd()}/`);
 // Paths the hub serves itself; a project can't take them as its slug.
 export const RESERVED = new Set([
   "about", "api", "assets", "brand", "demo", "feed.xml", "fonts", "icons",
-  "shots", "search.json", "icons.json", "sitemap.xml", "robots.txt", "favicon.ico", "favicon.svg", "404",
+  "shots", "social", "stage", "search.json", "icons.json", "icon-names.json", "sitemap.xml", "robots.txt", "favicon.ico", "favicon.svg", "404",
 ]);
 const KINDS = new Set(["app", "library"]);
 export const PLAYS = new Set(["race", "purge", "themes", "icons", "list"]);

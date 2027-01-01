@@ -16,6 +16,9 @@
   canvas, asleep unless something moves, quiet, and never between a reader and
   the text. Mark text that blocks may cross with `data-stage-clear`, check the page with reduced motion, and
   keep scrolling native.
+- A state shown only by a background or a shadow also needs a line in the
+  `forced-colors` block of `src/styles/site.css`: Windows' contrast themes drop
+  both.
 - No third-party requests: everything a page loads is in `public/` or built
   into `dist/`. `bun run build` checks this.
 - Before a pull request: `bun run build` and `bun run test`. A visible change

@@ -9,17 +9,14 @@ const { shot, sizes, priority = false, class: cls, flight } = Astro.props
 // Its frame grows while the stage runs, so that it is held on screen.
 const Held = flight ? "div" : Fragment
 const held = flight ? { class: `held ${cls ? `${cls}-held` : ""}`.trim() } : {}
-const src = (theme: string) => `/shots/${shot.base}-${theme}.webp`
-const set = (theme: string) => shot.widths
-  .map((w) => `/shots/${shot.base}-${theme}${w === shot.width ? "" : `-${w}`}.webp ${w}w`).join(", ")
 ---
 <Held {...held}>
 <figure class:list={["shot", cls]} data-stage={flight && "flat"} data-stage-flight={flight} data-stage-sticky={flight && ""}>
   <picture>
-    {shot.dark && <source media="(prefers-color-scheme: dark)" srcset={set("dark")} sizes={sizes}>}
+    {shot.dark && <source media="(prefers-color-scheme: dark)" srcset={shot.dark.srcset} sizes={sizes}>}
     <img
-      src={src("light")}
-      srcset={set("light")}
+      src={shot.light.src}
+      srcset={shot.light.srcset}
       sizes={sizes}
       width={shot.width}
       height={shot.height}
